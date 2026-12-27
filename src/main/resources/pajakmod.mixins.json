@@ -1,0 +1,2 @@
+{ "required": true, "package": "pl.pajakmod.mixin", "compatibilityLevel": "JAVA_21",
+  "client": ["ParticleMixin"], "injectors": { "defaultRequire": 1 } }
