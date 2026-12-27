@@ -15,11 +15,12 @@ import pl.pvpmod.Config;
 
 @Mixin(HeldItemRenderer.class)
 public class ViewModelMixin {
-    @Inject(method = "renderFirstPersonItem", at = @At("HEAD"))
+    @Inject(method = "renderFirstPersonItem", at = @At("HEAD"), cancellable = true)
     private void pvp$before(AbstractClientPlayerEntity player, float tickDelta, float pitch, Hand hand, float swing,
                             ItemStack item, float equip, MatrixStack m, VertexConsumerProvider v, int light, CallbackInfo ci) {
-        m.push();
         var d = Config.data;
+        if (d.enabled && d.hideOff && hand == Hand.OFF_HAND) { ci.cancel(); return; }
+        m.push();
         if (!d.enabled) return;
         int side = hand == Hand.MAIN_HAND ? 1 : -1;
         float s = d.vsize / 100f;
@@ -27,6 +28,8 @@ public class ViewModelMixin {
         float px = side * 0.56f, py = -0.52f, pz = -0.72f;
         m.translate(px, py, pz);
         m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(side * d.vrot));
+        m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(d.vrx));
+        m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(side * d.vrz));
         m.scale(s, s, s);
         m.translate(-px, -py, -pz);
     }

@@ -1,8 +1,8 @@
 package pl.pvpmod;
 
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.option.CloudRenderMode;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.option.CloudRenderMode;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -12,36 +12,40 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.BooleanSupplier;
+import java.util.function.IntConsumer;
 
 public class MenuScreen extends Screen {
     private record Mod(String name, int cat, Item icon, BooleanSupplier on, Runnable flip) {}
-    private static final String[] TABS = {"Wszystko", "PvP", "Ekran", "Motywy", "Czcionki", "Kolor HUD", "Kolory", "ViewModel", "FPS"};
+    private record Hit(int x, int y, int w, int h, Runnable click, IntConsumer drag) {}
+    private static final String[] TABS = {"Wszystko", "PvP", "Ekran", "FPS", "Motywy", "Czcionki", "Kolor HUD", "Kolory", "ViewModel", "Celownik"};
     private static final int W = 310, H = 254;
     private static int tab;
+    private static String page = "";
     private final List<Mod> mods = new ArrayList<>();
-    private String search = "";
-    private boolean fireView;
-    private int x, y, scroll;
+    private final List<Hit> hits = new ArrayList<>();
+    private Hit dragging;
+    private String search = "", tip;
+    private DrawContext c;
+    private int x, y, mx, my, scroll, bottom;
 
     public MenuScreen() {
         super(Text.literal("PvPMod"));
         var d = Config.data;
         var mc = net.minecraft.client.MinecraftClient.getInstance();
         var o = mc.options;
-        var er = mc.getEntityRenderDispatcher();
         mods.add(new Mod("Armor HUD", 1, Items.DIAMOND_CHESTPLATE, () -> d.armor, () -> d.armor = !d.armor));
-        mods.add(new Mod("Hitboxy", 1, Items.ARMOR_STAND, er::shouldRenderHitboxes, () -> er.setRenderHitboxes(!er.shouldRenderHitboxes())));
+        mods.add(new Mod("Hitboxy", 1, Items.ARMOR_STAND, () -> d.hitbox, () -> d.hitbox = !d.hitbox));
         mods.add(new Mod("Auto Sprint", 1, Items.DIAMOND_BOOTS, () -> o.getSprintToggled().getValue(), () -> o.getSprintToggled().setValue(!o.getSprintToggled().getValue())));
         mods.add(new Mod("Stałe FOV", 1, Items.SPYGLASS, () -> o.getFovEffectScale().getValue() == 0, () -> o.getFovEffectScale().setValue(o.getFovEffectScale().getValue() == 0 ? 1.0 : 0.0)));
         mods.add(new Mod("Bez przechyłu", 1, Items.SHIELD, () -> o.getDamageTiltStrength().getValue() == 0, () -> o.getDamageTiltStrength().setValue(o.getDamageTiltStrength().getValue() == 0 ? 1.0 : 0.0)));
-        mods.add(new Mod("Bez cząstek", 8, Items.BLAZE_POWDER, () -> d.noAll, () -> d.noAll = !d.noAll));
-        mods.add(new Mod("Bez animacji", 8, Items.MAGMA_BLOCK, () -> d.noAnim, () -> d.noAnim = !d.noAnim));
-        mods.add(new Mod("Bez chmur", 8, Items.WHITE_WOOL, () -> o.getCloudRenderMode().getValue() == CloudRenderMode.OFF,
+        mods.add(new Mod("Bez cząstek", 3, Items.BLAZE_POWDER, () -> d.noAll, () -> d.noAll = !d.noAll));
+        mods.add(new Mod("Bez animacji", 3, Items.MAGMA_BLOCK, () -> d.noAnim, () -> d.noAnim = !d.noAnim));
+        mods.add(new Mod("Bez chmur", 3, Items.WHITE_WOOL, () -> o.getCloudRenderMode().getValue() == CloudRenderMode.OFF,
                 () -> o.getCloudRenderMode().setValue(o.getCloudRenderMode().getValue() == CloudRenderMode.OFF ? CloudRenderMode.FANCY : CloudRenderMode.OFF)));
-        mods.add(new Mod("Bez cieni", 8, Items.COAL, () -> !o.getEntityShadows().getValue(), () -> o.getEntityShadows().setValue(!o.getEntityShadows().getValue())));
-        mods.add(new Mod("Bez VSync", 8, Items.REDSTONE, () -> !o.getEnableVsync().getValue(), () -> o.getEnableVsync().setValue(!o.getEnableVsync().getValue())));
-        mods.add(new Mod("Bez limitu FPS", 8, Items.SUGAR, () -> o.getMaxFps().getValue() >= 260, () -> o.getMaxFps().setValue(o.getMaxFps().getValue() >= 260 ? 120 : 260)));
-        mods.add(new Mod("FPS Boost", 8, Items.FIREWORK_ROCKET, () -> d.fpsBoost, () -> d.fpsBoost = !d.fpsBoost));
+        mods.add(new Mod("Bez cieni", 3, Items.COAL, () -> !o.getEntityShadows().getValue(), () -> o.getEntityShadows().setValue(!o.getEntityShadows().getValue())));
+        mods.add(new Mod("Bez VSync", 3, Items.REDSTONE, () -> !o.getEnableVsync().getValue(), () -> o.getEnableVsync().setValue(!o.getEnableVsync().getValue())));
+        mods.add(new Mod("Bez limitu FPS", 3, Items.SUGAR, () -> o.getMaxFps().getValue() >= 260, () -> o.getMaxFps().setValue(o.getMaxFps().getValue() >= 260 ? 120 : 260)));
+        mods.add(new Mod("FPS Boost", 3, Items.FIREWORK_ROCKET, () -> d.fpsBoost, () -> d.fpsBoost = !d.fpsBoost));
         mods.add(new Mod("Pajęczyny", 1, Items.COBWEB, () -> d.web, () -> d.web = !d.web));
         mods.add(new Mod("Mały Ogień", 1, Items.FLINT_AND_STEEL, () -> d.smallFire, () -> d.smallFire = !d.smallFire));
         mods.add(new Mod("Bez wybuchów", 1, Items.END_CRYSTAL, () -> d.noExplosions, () -> d.noExplosions = !d.noExplosions));
@@ -79,222 +83,228 @@ public class MenuScreen extends Screen {
             java.util.Map.entry("Bez VSync", "Nie ogranicza FPS do monitora"),
             java.util.Map.entry("Bez limitu FPS", "Zdejmuje limit klatek"));
 
-    private boolean cards() { return tab < 3 || tab == 8; }
+    private boolean over(int bx, int by, int w, int h) { return mx >= bx && mx < bx + w && my >= by && my < by + h; }
 
-    private List<Mod> visible() {
-        String q = search.toLowerCase(Locale.ROOT);
-        return mods.stream().filter(m -> (tab == 0 || m.cat == tab)
-                && m.name.toLowerCase(Locale.ROOT).contains(q)).toList();
-    }
-
-    private static boolean in(double mx, double my, int bx, int by, int w, int h) {
-        return mx >= bx && mx < bx + w && my >= by && my < by + h;
-    }
-
-    private static void round(DrawContext c, int bx, int by, int w, int h, int color) {
+    private void round(int bx, int by, int w, int h, int color) {
         c.fill(bx + 2, by, bx + w - 2, by + h, color);
         c.fill(bx, by + 2, bx + 2, by + h - 2, color);
         c.fill(bx + w - 2, by + 2, bx + w, by + h - 2, color);
     }
 
-    private void button(DrawContext c, Text t, int bx, int by, int w, boolean active, int mx, int my) {
-        round(c, bx, by, w, 16, active ? Config.accent() : in(mx, my, bx, by, w, 16) ? 0xFF383844 : 0xFF262630);
+    private void button(Text t, int bx, int by, int w, boolean active, Runnable click) {
+        round(bx, by, w, 16, active ? Config.accent() : over(bx, by, w, 16) ? 0xFF383844 : 0xFF262630);
         c.drawCenteredTextWithShadow(textRenderer, t, bx + w / 2, by + 4, 0xFFFFFFFF);
+        hits.add(new Hit(bx, by, w, 16, click, null));
+        bottom = Math.max(bottom, by + 16);
     }
 
-    private void slider(DrawContext c, String label, int by, int value, int min, int max, int color) {
+    private void button(String t, int bx, int by, int w, boolean active, Runnable click) {
+        button(Text.literal(t), bx, by, w, active, click);
+    }
+
+    private void toggle(int i, int top, String name, boolean on, Runnable click) {
+        button(name, x + 8 + i % 2 * 149, top + i / 2 * 20, 145, on, click);
+    }
+
+    private void slider(String label, int by, int value, int min, int max, IntConsumer set) {
         c.drawTextWithShadow(textRenderer, label + ": " + value, x + 20, by, 0xFFFFFFFF);
-        round(c, x + 20, by + 12, 270, 8, 0xFF262630);
-        round(c, x + 20, by + 12, Math.max(4, 270 * (value - min) / (max - min)), 8, color);
+        round(x + 20, by + 12, 270, 6, 0xFF262630);
+        int px = 270 * (value - min) / (max - min);
+        round(x + 20, by + 12, Math.max(4, px), 6, Config.accent());
+        round(x + 16 + px, by + 9, 8, 12, 0xFFFFFFFF);
+        int left = x + 20;
+        hits.add(new Hit(x + 8, by, 294, 24, null,
+                mouse -> set.accept(min + Math.round(Math.max(0, Math.min(270, mouse - left)) * (max - min) / 270f))));
+        bottom = Math.max(bottom, by + 24);
+    }
+
+    private void swatches(String label, int by, int chosen, IntConsumer set) {
+        c.drawTextWithShadow(textRenderer, label, x + 17, by, 0xFFFFFFFF);
+        for (int i = 0; i < Config.PALETTE.length; i++) {
+            int bx = x + 17 + i * 28, color = i;
+            if (chosen == i) round(bx - 2, by + 10, 28, 18, Config.accent());
+            round(bx, by + 12, 24, 14, Config.PALETTE[i]);
+            hits.add(new Hit(bx, by + 12, 24, 14, () -> set.accept(color), null));
+        }
+        bottom = Math.max(bottom, by + 30);
     }
 
     @Override
-    public void render(DrawContext c, int mx, int my, float delta) {
+    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        c = context; mx = mouseX; my = mouseY; tip = null;
         var d = Config.data;
         int a = Config.accent();
-        if (tab != 5) c.fill(0, 0, width, height, 0x90000000);
-        round(c, x - 1, y - 1, W + 2, H + 2, a);
-        round(c, x, y, W, H, 0xFF16161C);
+        hits.clear();
+        if (tab < 6) c.fill(0, 0, width, height, 0x90000000);
+        round(x - 1, y - 1, W + 2, H + 2, a);
+        round(x, y, W, H, 0xFF16161C);
         c.drawTextWithShadow(textRenderer, "PvP", x + 9, y + 9, 0xFFFFFFFF);
         c.drawTextWithShadow(textRenderer, "Mod", x + 9 + textRenderer.getWidth("PvP"), y + 9, a);
-        round(c, x + 72, y + 5, 160, 16, 0xFF262630);
-        c.drawTextWithShadow(textRenderer, search.isEmpty() ? "Szukaj..." : search + "_", x + 79, y + 9,
-                search.isEmpty() ? 0xFF808090 : 0xFFFFFFFF);
-        c.drawTextWithShadow(textRenderer, d.enabled ? "ON" : "OFF", x + 248, y + 9, d.enabled ? 0xFF40D070 : 0xFF909090);
-        round(c, x + 272, y + 6, 30, 14, d.enabled ? 0xFF28A860 : 0xFF55555F);
-        round(c, x + (d.enabled ? 290 : 274), y + 8, 10, 10, 0xFFFFFFFF);
-        for (int i = 0; i < TABS.length; i++)
-            button(c, Text.literal(TABS[i]), x + 5 + i % 5 * 61, y + 26 + i / 5 * 18, 57, tab == i, mx, my);
-
+        round(x + 72, y + 5, 160, 16, 0xFF262630);
+        c.drawTextWithShadow(textRenderer, search.isEmpty() ? "Szukaj..." : search + "_", x + 79, y + 9, search.isEmpty() ? 0xFF808090 : 0xFFFFFFFF);
+        button(d.enabled ? "ON" : "OFF", x + 262, y + 5, 40, d.enabled, () -> d.enabled = !d.enabled);
+        for (int i = 0; i < TABS.length; i++) {
+            int t = i;
+            button(TABS[i], x + 5 + i % 5 * 61, y + 26 + i / 5 * 18, 57, tab == i, () -> { tab = t; page = ""; scroll = 0; });
+        }
+        int fixed = hits.size();
+        int top = y + 68 - scroll;
+        bottom = top;
         c.enableScissor(x, y + 64, x + W, y + H - 4);
-        if (fireView) {
-            button(c, Text.literal("< Wróć"), x + 20, y + 70, 60, false, mx, my);
-            c.drawCenteredTextWithShadow(textRenderer, "Mały Ogień", x + W / 2, y + 74, a);
-            slider(c, "Rozmiar %", y + 102, d.fireSize, 20, 100, a);
-            slider(c, "Obniżenie", y + 138, d.fireLow, 0, 60, a);
-        } else if (tab == 3) {
-            for (int i = 0; i < Config.THEMES.length; i++)
-                button(c, Text.literal(Config.THEMES[i]), x + 8 + i % 3 * 99, y + 68 + i / 3 * 20, 95, d.theme == i, mx, my);
-            if (d.theme == 5) {
-                slider(c, "Czerwony", y + 152, d.r, 0, 255, 0xFFE05050);
-                slider(c, "Zielony", y + 180, d.g, 0, 255, 0xFF50D060);
-                slider(c, "Niebieski", y + 208, d.b, 0, 255, 0xFF5080F0);
+        if (tab < 4 && page.isEmpty()) cards(top - 2);
+        else if (tab < 4) {
+            button("< Wróć", x + 8, top, 60, false, () -> { page = ""; scroll = 0; });
+            c.drawCenteredTextWithShadow(textRenderer, page, x + W / 2, top + 4, a);
+            if (page.equals("Mały Ogień")) {
+                slider("Rozmiar %", top + 24, d.fireSize, 20, 100, v -> d.fireSize = v);
+                slider("Obniżenie", top + 52, d.fireLow, 0, 60, v -> d.fireLow = v);
+            } else if (page.equals("Armor HUD")) {
+                slider("Wielkość %", top + 22, d.armorScale, 50, 200, v -> d.armorScale = v);
+                int t = top + 52;
+                toggle(0, t, d.armorVertical ? "Układ: pionowy" : "Układ: poziomy", false, () -> d.armorVertical = !d.armorVertical);
+                toggle(1, t, new String[]{"Bez wytrzymałości", "Procenty", "Liczby"}[d.armorDur], false, () -> d.armorDur = (d.armorDur + 1) % 3);
+                toggle(2, t, "Ramki slotów", d.armorSlots, () -> d.armorSlots = !d.armorSlots);
+                toggle(3, t, "Przedmiot w ręce", d.armorHand, () -> d.armorHand = !d.armorHand);
+                toggle(4, t, "Czerwone ostrzeżenie", d.armorWarn, () -> d.armorWarn = !d.armorWarn);
+                toggle(5, t, "Przesuń myszką", false, () -> client.setScreen(new MoveScreen(true)));
+            } else {
+                int t = top + 22;
+                toggle(0, t, "Gracze", d.hbPlayers, () -> d.hbPlayers = !d.hbPlayers);
+                toggle(1, t, "Moby", d.hbMobs, () -> d.hbMobs = !d.hbMobs);
+                toggle(2, t, "Przedmioty", d.hbItems, () -> d.hbItems = !d.hbItems);
+                toggle(3, t, "Pociski", d.hbArrows, () -> d.hbArrows = !d.hbArrows);
+                toggle(4, t, "Mój hitbox (F5)", d.hbSelf, () -> d.hbSelf = !d.hbSelf);
+                toggle(5, t, "Linia oczu", d.hbEye, () -> d.hbEye = !d.hbEye);
+                toggle(6, t, "Kierunek patrzenia", d.hbLook, () -> d.hbLook = !d.hbLook);
+                swatches("Zwykły kolor", t + 82, d.hbColor, v -> d.hbColor = v);
+                swatches("Gdy celujesz", t + 114, d.hbTarget, v -> d.hbTarget = v);
+                swatches("Gdy dostaje obrażenia", t + 146, d.hbHurt, v -> d.hbHurt = v);
+                slider("Zasięg (kratki)", t + 180, d.hbRange, 8, 64, v -> d.hbRange = v);
             }
         } else if (tab == 4) {
-            for (int i = 0; i < Fonts.NAMES.length; i++)
-                button(c, Text.literal(Fonts.NAMES[i]).setStyle(Style.EMPTY.withFont(Fonts.id(i))),
-                        x + 8 + i % 2 * 149, y + 68 + i / 2 * 20, 145, d.font == i, mx, my);
-        } else if (tab == 5) {
-            for (int row = 0; row < 2; row++) {
-                c.drawTextWithShadow(textRenderer, row == 0 ? "Kolor nazw: fps, XYZ, facing, ping" : "Kolor liczb i kierunku", x + 17, y + 68 + row * 38, 0xFFFFFFFF);
-                for (int i = 0; i < Config.PALETTE.length; i++) {
-                    if ((row == 0 ? d.nameColor : d.valueColor) == i) round(c, x + 15 + i * 28, y + 78 + row * 38, 28, 20, a);
-                    round(c, x + 17 + i * 28, y + 80 + row * 38, 24, 16, Config.PALETTE[i]);
-                }
+            for (int i = 0; i < Config.THEMES.length; i++) {
+                int n = i;
+                button(Config.THEMES[i], x + 8 + i % 3 * 99, top + i / 3 * 20, 95, d.theme == i, () -> d.theme = n);
             }
-            c.drawCenteredTextWithShadow(textRenderer, "Kolory napisów w lewym górnym rogu:", x + W / 2, y + 148, 0xFF9090A0);
-            String[][] ex = {{"fps: ", "300"}, {"XYZ: ", "24 66 41"}, {"facing: ", "west"}, {"ping: ", "20"}};
-            for (int i = 0; i < 4; i++) {
-                c.drawTextWithShadow(textRenderer, ex[i][0], x + 110, y + 164 + i * 12, Config.PALETTE[d.nameColor]);
-                c.drawTextWithShadow(textRenderer, ex[i][1], x + 110 + textRenderer.getWidth(ex[i][0]), y + 164 + i * 12, Config.PALETTE[d.valueColor]);
+            if (d.theme == 5) {
+                slider("Czerwony", top + 84, d.r, 0, 255, v -> d.r = v);
+                slider("Zielony", top + 110, d.g, 0, 255, v -> d.g = v);
+                slider("Niebieski", top + 136, d.b, 0, 255, v -> d.b = v);
+            }
+        } else if (tab == 5) {
+            for (int i = 0; i < Fonts.NAMES.length; i++) {
+                int n = i;
+                button(Text.literal(Fonts.NAMES[i]).setStyle(Style.EMPTY.withFont(Fonts.id(i))),
+                        x + 8 + i % 2 * 149, top + i / 2 * 20, 145, d.font == i, () -> d.font = n);
             }
         } else if (tab == 6) {
-            button(c, Text.literal(d.colorOn ? "Kolory: WŁĄCZONE" : "Kolory: WYŁĄCZONE"), x + 80, y + 68, 150, d.colorOn, mx, my);
-            slider(c, "Nasycenie %", y + 96, d.sat * 25, 0, 200, a);
-            String[] tones = {"Normalny", "Ciepły", "Zimny", "Jasny"};
-            for (int i = 0; i < 4; i++) button(c, Text.literal(tones[i]), x + 8 + i * 74, y + 136, 70, d.tone == i, mx, my);
+            swatches("Kolor nazw: FPS, XYZ, facing, ping", top, d.nameColor, v -> d.nameColor = v);
+            swatches("Kolor liczb i kierunku", top + 36, d.valueColor, v -> d.valueColor = v);
+            c.drawCenteredTextWithShadow(textRenderer, "Zmienia napisy w lewym górnym rogu", x + W / 2, top + 80, 0xFF9090A0);
         } else if (tab == 7) {
-            slider(c, "Lewo / prawo", y + 68, d.vx, -100, 100, a);
-            slider(c, "Góra / dół", y + 96, d.vy, -100, 100, a);
-            slider(c, "Bliżej / dalej", y + 124, d.vz, -100, 100, a);
-            slider(c, "Rozmiar %", y + 152, d.vsize, 30, 150, a);
-            slider(c, "Obrót", y + 180, d.vrot, -180, 180, a);
-            button(c, Text.literal("Resetuj"), x + 110, y + 218, 90, false, mx, my);
-        } else {
-            var list = visible();
-            for (int i = 0; i < list.size(); i++) {
-                Mod m = list.get(i);
-                int cx = x + 6 + i % 3 * 101, cy = y + 66 + i / 3 * 76 - scroll;
-                boolean on = m.on.getAsBoolean();
-                round(c, cx, cy, 96, 72, on ? a : 0xFF44444F);
-                round(c, cx + 1, cy + 1, 94, 70, in(mx, my, cx, cy, 96, 72) ? 0xFF2A2A34 : 0xFF1E1E26);
-                c.drawItem(new ItemStack(m.icon), cx + 40, cy + 10);
-                c.drawCenteredTextWithShadow(textRenderer, m.name, cx + 48, cy + 35, 0xFFFFFFFF);
-                round(c, cx + 5, cy + 52, 86, 15, on ? a : 0xFF44444F);
-                c.drawCenteredTextWithShadow(textRenderer, on ? "WŁĄCZONE" : "WYŁĄCZONE", cx + 48, cy + 56, 0xFFFFFFFF);
-                if (m.name.equals("Mały Ogień") || m.name.equals("Klawisze WASD") || m.name.equals("Armor HUD")) {
-                    round(c, cx + 78, cy + 4, 14, 14, 0xFF383844);
-                    for (int l = 0; l < 3; l++) c.fill(cx + 81, cy + 7 + l * 3, cx + 89, cy + 8 + l * 3, 0xFFFFFFFF);
-                }
+            button(d.colorOn ? "Kolory: WŁĄCZONE" : "Kolory: WYŁĄCZONE", x + 80, top, 150, d.colorOn, () -> d.colorOn = !d.colorOn);
+            slider("Nasycenie (0-8)", top + 20, d.sat, 0, 8, v -> d.sat = v);
+            slider("Jasność (0-4)", top + 46, d.bright, 0, 4, v -> d.bright = v);
+            String[] tones = {"Normalny", "Ciepły", "Zimny", "Różowy", "Zielony", "Fiolet", "Złoty", "Noc"};
+            for (int i = 0; i < tones.length; i++) {
+                int n = i;
+                button(tones[i], x + 8 + i % 4 * 74, top + 76 + i / 4 * 20, 70, d.tone == i, () -> d.tone = n);
             }
+            button("Żywe PvP", x + 8, top + 122, 95, false, () -> { d.colorOn = true; d.sat = 6; d.bright = 3; d.tone = 0; });
+            button("Czarno-białe", x + 107, top + 122, 95, false, () -> { d.colorOn = true; d.sat = 0; d.bright = 2; d.tone = 0; });
+            button("Resetuj", x + 206, top + 122, 95, false, () -> { d.colorOn = false; d.sat = 4; d.bright = 2; d.tone = 0; });
+        } else if (tab == 8) {
+            button("Domyślne", x + 8, top, 95, false, () -> view(0, 0, 0, 100));
+            button("Małe ręce", x + 107, top, 95, false, () -> view(0, 0, 0, 65));
+            button("Nisko", x + 206, top, 95, false, () -> view(0, -25, 0, 85));
+            button("Ukryj drugą rękę", x + 80, top + 20, 150, d.hideOff, () -> d.hideOff = !d.hideOff);
+            slider("Lewo / prawo", top + 42, d.vx, -100, 100, v -> d.vx = v);
+            slider("Góra / dół", top + 68, d.vy, -100, 100, v -> d.vy = v);
+            slider("Bliżej / dalej", top + 94, d.vz, -100, 100, v -> d.vz = v);
+            slider("Rozmiar %", top + 120, d.vsize, 30, 150, v -> d.vsize = v);
+            slider("Obrót w bok", top + 146, d.vrot, -180, 180, v -> d.vrot = v);
+            slider("Pochylenie", top + 172, d.vrx, -180, 180, v -> d.vrx = v);
+            slider("Przechył", top + 198, d.vrz, -180, 180, v -> d.vrz = v);
+        } else {
+            toggle(0, top, "Własny celownik", d.cross, () -> d.cross = !d.cross);
+            toggle(1, top, "Kropka", d.crossDot, () -> d.crossDot = !d.crossDot);
+            slider("Długość", top + 22, d.crossSize, 0, 12, v -> d.crossSize = v);
+            slider("Przerwa", top + 48, d.crossGap, 0, 8, v -> d.crossGap = v);
+            swatches("Kolor", top + 76, d.crossColor, v -> d.crossColor = v);
         }
         c.disableScissor();
-        if (cards() && !fireView && my > y + 64) {
-            var list = visible();
-            for (int i = 0; i < list.size(); i++)
-                if (in(mx, my, x + 6 + i % 3 * 101, y + 66 + i / 3 * 76 - scroll, 96, 72))
-                    c.drawTooltip(textRenderer, Text.literal(HELP.getOrDefault(list.get(i).name, "")), mx, my);
+        for (int i = hits.size() - 1; i >= fixed; i--) {
+            Hit h = hits.get(i);
+            if (h.y + h.h <= y + 64 || h.y >= y + H - 4) hits.remove(i);
+        }
+        if (tip != null) c.drawTooltip(textRenderer, Text.literal(tip), mx, my);
+    }
+
+    private void view(int vx, int vy, int vz, int size) {
+        var d = Config.data;
+        d.vx = vx; d.vy = vy; d.vz = vz; d.vsize = size; d.vrot = 0; d.vrx = 0; d.vrz = 0;
+    }
+
+    private void cards(int top) {
+        int i = 0;
+        for (Mod m : mods) {
+            if (tab != 0 && m.cat != tab || !m.name.toLowerCase(Locale.ROOT).contains(search.toLowerCase(Locale.ROOT))) continue;
+            int cx = x + 6 + i % 3 * 101, cy = top + i / 3 * 76;
+            i++;
+            boolean on = m.on.getAsBoolean();
+            boolean options = m.name.equals("Mały Ogień") || m.name.equals("Armor HUD") || m.name.equals("Hitboxy") || m.name.equals("Klawisze WASD");
+            round(cx, cy, 96, 72, on ? Config.accent() : 0xFF44444F);
+            round(cx + 1, cy + 1, 94, 70, over(cx, cy, 96, 72) ? 0xFF2A2A34 : 0xFF1E1E26);
+            c.drawItem(new ItemStack(m.icon), cx + 40, cy + 10);
+            c.drawCenteredTextWithShadow(textRenderer, m.name, cx + 48, cy + 35, 0xFFFFFFFF);
+            round(cx + 5, cy + 52, 86, 15, on ? Config.accent() : 0xFF44444F);
+            c.drawCenteredTextWithShadow(textRenderer, on ? "WŁĄCZONE" : "WYŁĄCZONE", cx + 48, cy + 56, 0xFFFFFFFF);
+            if (options) c.drawTextWithShadow(textRenderer, "≡", cx + 83, cy + 5, 0xFFFFFFFF);
+            hits.add(new Hit(cx, cy, 96, 50, options ? () -> open(m.name) : m.flip, null));
+            hits.add(new Hit(cx, cy + 50, 96, 22, m.flip, null));
+            if (over(cx, cy, 96, 72) && my > y + 64) tip = HELP.getOrDefault(m.name, "") + (options ? " (kliknij kartę: opcje)" : "");
+            bottom = Math.max(bottom, cy + 74);
         }
     }
 
-    private boolean slide(double mx, double my) {
-        var d = Config.data;
-        int v = (int) Math.max(0, Math.min(270, mx - x - 20));
-        if (fireView) {
-            if (in(mx, my, x + 10, y + 112, 290, 14)) d.fireSize = 20 + v * 80 / 270;
-            else if (in(mx, my, x + 10, y + 148, 290, 14)) d.fireLow = v * 60 / 270;
-            else return false;
-            return true;
-        }
-        if (tab == 6 && in(mx, my, x + 10, y + 106, 290, 14)) {
-            d.sat = Math.round(v * 8 / 270f);
-            return true;
-        }
-        if (tab == 7) {
-            for (int i = 0; i < 5; i++) {
-                if (!in(mx, my, x + 10, y + 78 + i * 28, 290, 14)) continue;
-                if (i == 0) d.vx = -100 + v * 200 / 270;
-                else if (i == 1) d.vy = -100 + v * 200 / 270;
-                else if (i == 2) d.vz = -100 + v * 200 / 270;
-                else if (i == 3) d.vsize = 30 + v * 120 / 270;
-                else d.vrot = -180 + v * 360 / 270;
-                return true;
-            }
-        }
-        if (tab != 3 || d.theme != 5) return false;
-        for (int i = 0; i < 3; i++) {
-            if (!in(mx, my, x + 10, y + 162 + i * 28, 290, 14)) continue;
-            int col = v * 255 / 270;
-            if (i == 0) d.r = col; else if (i == 1) d.g = col; else d.b = col;
-            return true;
-        }
-        return false;
+    private void open(String name) {
+        if (name.equals("Klawisze WASD")) { Config.data.keys = true; client.setScreen(new MoveScreen(false)); }
+        else { page = name; tab = Math.min(tab, 3); scroll = 0; }
     }
 
     @Override
-    public boolean mouseClicked(double mx, double my, int btn) {
-        var d = Config.data;
+    public boolean mouseClicked(double px, double py, int btn) {
         if (btn != 0) return false;
-        if (in(mx, my, x + 272, y + 6, 30, 14)) { d.enabled = !d.enabled; return true; }
-        for (int i = 0; i < TABS.length; i++)
-            if (in(mx, my, x + 5 + i % 5 * 61, y + 26 + i / 5 * 18, 57, 16)) { tab = i; scroll = 0; fireView = false; return true; }
-        if (!in(mx, my, x, y + 64, W, H - 68)) return false;
-        if (fireView) {
-            if (in(mx, my, x + 20, y + 70, 60, 16)) fireView = false;
-            else slide(mx, my);
-        } else if (tab == 3) {
-            for (int i = 0; i < Config.THEMES.length; i++)
-                if (in(mx, my, x + 8 + i % 3 * 99, y + 68 + i / 3 * 20, 95, 16)) { d.theme = i; return true; }
-            slide(mx, my);
-        } else if (tab == 4) {
-            for (int i = 0; i < Fonts.NAMES.length; i++)
-                if (in(mx, my, x + 8 + i % 2 * 149, y + 68 + i / 2 * 20, 145, 16)) d.font = i;
-        } else if (tab == 5) {
-            for (int i = 0; i < Config.PALETTE.length; i++) {
-                if (in(mx, my, x + 17 + i * 28, y + 80, 24, 16)) d.nameColor = i;
-                if (in(mx, my, x + 17 + i * 28, y + 118, 24, 16)) d.valueColor = i;
-            }
-        } else if (tab == 6) {
-            if (in(mx, my, x + 80, y + 68, 150, 16)) d.colorOn = !d.colorOn;
-            for (int i = 0; i < 4; i++) if (in(mx, my, x + 8 + i * 74, y + 136, 70, 16)) d.tone = i;
-            slide(mx, my);
-        } else if (tab == 7) {
-            if (in(mx, my, x + 110, y + 218, 90, 16)) { d.vx = d.vy = d.vz = d.vrot = 0; d.vsize = 100; }
-            else slide(mx, my);
-        } else {
-            var list = visible();
-            for (int i = 0; i < list.size(); i++) {
-                Mod m = list.get(i);
-                int cx = x + 6 + i % 3 * 101, cy = y + 66 + i / 3 * 76 - scroll;
-                if (!in(mx, my, cx, cy, 96, 72)) continue;
-                boolean onButton = my >= cy + 52;
-                if (m.name.equals("Mały Ogień") && !onButton) fireView = true;
-                else if (m.name.equals("Klawisze WASD") && !onButton) { d.keys = true; client.setScreen(new MoveScreen(false)); }
-                else if (m.name.equals("Armor HUD") && !onButton) { d.armor = true; client.setScreen(new MoveScreen(true)); }
-                else m.flip.run();
-                return true;
-            }
+        for (Hit h : List.copyOf(hits)) {
+            if (px < h.x || px >= h.x + h.w || py < h.y || py >= h.y + h.h) continue;
+            if (h.drag != null) { dragging = h; h.drag.accept((int) px); } else h.click.run();
+            return true;
         }
         return true;
     }
 
     @Override
-    public boolean mouseDragged(double mx, double my, int btn, double dx, double dy) {
-        return btn == 0 && slide(mx, my);
+    public boolean mouseDragged(double px, double py, int btn, double dx, double dy) {
+        if (dragging != null) dragging.drag.accept((int) px);
+        return true;
     }
 
     @Override
-    public boolean mouseScrolled(double mx, double my, double horizontal, double vertical) {
-        if (cards() && !fireView) {
-            int max = Math.max(0, (visible().size() + 2) / 3 * 76 - (H - 70));
-            scroll = Math.max(0, Math.min(max, scroll - (int) (vertical * 20)));
-        }
+    public boolean mouseReleased(double px, double py, int btn) {
+        dragging = null;
+        return true;
+    }
+
+    @Override
+    public boolean mouseScrolled(double px, double py, double horizontal, double vertical) {
+        int max = Math.max(0, bottom + scroll - (y + H - 6));
+        scroll = Math.max(0, Math.min(max, scroll - (int) (vertical * 20)));
         return true;
     }
 
     @Override
     public boolean charTyped(char ch, int modifiers) {
-        if (search.length() < 20 && cards()) { search += ch; scroll = 0; }
+        if (search.length() < 20 && tab < 4) { search += ch; page = ""; scroll = 0; }
         return true;
     }
 

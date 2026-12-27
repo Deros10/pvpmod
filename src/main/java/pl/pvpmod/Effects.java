@@ -11,7 +11,7 @@ public class Effects {
     public static void tick(MinecraftClient mc) {
         var d = Config.data;
         if (d.enabled && d.colorOn && mc.world != null) {
-            ((GameRendererInvoker) mc.gameRenderer).pvp$setPost(Identifier.of("pvpmod", "c" + d.tone + "_" + d.sat));
+            ((GameRendererInvoker) mc.gameRenderer).pvp$setPost(Identifier.of("pvpmod", "g" + d.tone + "_" + d.bright + "_" + d.sat));
             colorApplied = true;
         } else if (colorApplied) {
             mc.gameRenderer.clearPostProcessor();
