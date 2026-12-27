@@ -27,6 +27,7 @@ import java.util.List;
 public class PvPMod implements ClientModInitializer {
     private final List<BlockPos> webs = new ArrayList<>();
     private int ticks;
+    static int infoHeight = 50;
 
     @Override
     public void onInitializeClient() {
@@ -84,6 +85,7 @@ public class PvPMod implements ClientModInitializer {
         int n = Config.PALETTE[Config.data.nameColor], v = Config.PALETTE[Config.data.valueColor];
         float hs = Config.data.hudScale / 100f;
         ctx.getMatrices().push();
+        ctx.getMatrices().translate(Config.data.infoX, Config.data.infoY, 0);
         ctx.getMatrices().scale(hs, hs, 1);
         if (Config.data.fps) y = label(ctx, mc, "FPS: ", n, String.valueOf(mc.getCurrentFps()), v, y);
         if (Config.data.coords) {
@@ -98,6 +100,7 @@ public class PvPMod implements ClientModInitializer {
         }
         ctx.getMatrices().pop();
         y = (int) (y * hs);
+        infoHeight = y;
         if (!(mc.currentScreen instanceof HudEditScreen)) for (int i = 0; i < 6; i++) Elements.draw(ctx, mc, i);
         if (Config.data.armor && !(mc.currentScreen instanceof MoveScreen)) armor(ctx, mc);
         if (Config.data.keys && !(mc.currentScreen instanceof MoveScreen)) {
