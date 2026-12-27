@@ -33,6 +33,18 @@ public class MenuScreen extends Screen {
         var d = Config.data;
         var mc = net.minecraft.client.MinecraftClient.getInstance();
         var o = mc.options;
+        mods.add(new Mod("Mniejszy Totem", 1, Items.TOTEM_OF_UNDYING, () -> d.totem, () -> d.totem = !d.totem));
+        mods.add(new Mod("Obrys bloku", 2, Items.GLASS, () -> d.overlay, () -> d.overlay = !d.overlay));
+        mods.add(new Mod("Szybka grafika", 3, Items.OAK_LEAVES, () -> o.getGraphicsMode().getValue() == net.minecraft.client.option.GraphicsMode.FAST, () -> {
+            var fast = net.minecraft.client.option.GraphicsMode.FAST;
+            o.getGraphicsMode().setValue(o.getGraphicsMode().getValue() == fast ? net.minecraft.client.option.GraphicsMode.FANCY : fast);
+            mc.worldRenderer.reload();
+        }));
+        mods.add(new Mod("Proste światło", 3, Items.TORCH, () -> !o.getAo().getValue(), () -> { o.getAo().setValue(!o.getAo().getValue()); mc.worldRenderer.reload(); }));
+        mods.add(new Mod("Mała symulacja", 3, Items.REPEATER, () -> o.getSimulationDistance().getValue() <= 5, () -> o.getSimulationDistance().setValue(o.getSimulationDistance().getValue() <= 5 ? 12 : 5)));
+        mods.add(new Mod("Mało chunków", 3, Items.GRASS_BLOCK, () -> o.getViewDistance().getValue() <= 6, () -> o.getViewDistance().setValue(o.getViewDistance().getValue() <= 6 ? 12 : 6)));
+        mods.add(new Mod("Bliskie moby", 3, Items.ZOMBIE_HEAD, () -> o.getEntityDistanceScaling().getValue() <= 0.5, () -> o.getEntityDistanceScaling().setValue(o.getEntityDistanceScaling().getValue() <= 0.5 ? 1.0 : 0.5)));
+        mods.add(new Mod("Bez zniekształceń", 3, Items.ENDER_EYE, () -> o.getDistortionEffectScale().getValue() == 0, () -> o.getDistortionEffectScale().setValue(o.getDistortionEffectScale().getValue() == 0 ? 1.0 : 0.0)));
         mods.add(new Mod("Motion Blur", 2, Items.FEATHER, () -> d.blur, () -> d.blur = !d.blur));
         mods.add(new Mod("Armor HUD", 1, Items.DIAMOND_CHESTPLATE, () -> d.armor, () -> d.armor = !d.armor));
         mods.add(new Mod("Hitboxy", 1, Items.ARMOR_STAND, () -> d.hitbox, () -> d.hitbox = !d.hitbox));
@@ -63,6 +75,14 @@ public class MenuScreen extends Screen {
 
     private static final java.util.Map<String, String> HELP = java.util.Map.ofEntries(
             java.util.Map.entry("Motion Blur", "Rozmywa obraz przy ruchu, gra wygląda płynniej"),
+            java.util.Map.entry("Mniejszy Totem", "Zmniejsza totem w ręce i przy użyciu"),
+            java.util.Map.entry("Obrys bloku", "Kolorowy blok, na który patrzysz"),
+            java.util.Map.entry("Szybka grafika", "Prostsze liście i efekty, więcej FPS"),
+            java.util.Map.entry("Proste światło", "Wyłącza gładkie oświetlenie"),
+            java.util.Map.entry("Mała symulacja", "Gra liczy mniejszy obszar (tylko singleplayer)"),
+            java.util.Map.entry("Mało chunków", "Zasięg widzenia 6, duży zysk FPS"),
+            java.util.Map.entry("Bliskie moby", "Dalekie moby nie są rysowane"),
+            java.util.Map.entry("Bez zniekształceń", "Bez falowania ekranu od nudności i portalu"),
             java.util.Map.entry("Pajęczyny", "Kolorowy obrys pajęczyn"),
             java.util.Map.entry("Mały Ogień", "Mniejszy ogień na ekranie, gdy się palisz"),
             java.util.Map.entry("Bez wybuchów", "Ukrywa cząsteczki wybuchów"),
@@ -137,7 +157,6 @@ public class MenuScreen extends Screen {
         var d = Config.data;
         int a = Config.accent();
         hits.clear();
-        if (tab < 6) c.fill(0, 0, width, height, 0x90000000);
         round(x - 1, y - 1, W + 2, H + 2, a);
         round(x, y, W, H, 0xFF16161C);
         c.drawTextWithShadow(textRenderer, "PvP", x + 9, y + 9, 0xFFFFFFFF);
@@ -169,6 +188,22 @@ public class MenuScreen extends Screen {
                 toggle(3, t, "Przedmiot w ręce", d.armorHand, () -> d.armorHand = !d.armorHand);
                 toggle(4, t, "Czerwone ostrzeżenie", d.armorWarn, () -> d.armorWarn = !d.armorWarn);
                 toggle(5, t, "Przesuń myszką", false, () -> client.setScreen(new MoveScreen(true)));
+            } else if (page.equals("Mniejszy Totem")) {
+                button(d.totem ? "WŁĄCZONE" : "WYŁĄCZONE", x + 80, top + 20, 150, d.totem, () -> d.totem = !d.totem);
+                slider("Totem w ręce %", top + 42, d.tHand, 20, 100, v -> d.tHand = v);
+                slider("Ręka: góra / dół", top + 68, d.tHandY, -60, 60, v -> d.tHandY = v);
+                slider("Animacja użycia %", top + 94, d.tPop, 10, 100, v -> d.tPop = v);
+                slider("Animacja: lewo / prawo", top + 120, d.tX, -80, 80, v -> d.tX = v);
+                slider("Animacja: góra / dół", top + 146, d.tY, -80, 80, v -> d.tY = v);
+                toggle(0, top + 176, "Ukryj animację", d.totemHide, () -> d.totemHide = !d.totemHide);
+                toggle(1, top + 176, "Bez cząsteczek", d.totemNoParticles, () -> d.totemNoParticles = !d.totemNoParticles);
+                button("Resetuj", x + 105, top + 198, 100, false, () -> { d.tHand = 70; d.tHandY = 0; d.tPop = 50; d.tX = 0; d.tY = 0; d.totemHide = false; d.totemNoParticles = false; });
+            } else if (page.equals("Obrys bloku")) {
+                button(d.overlay ? "WŁĄCZONE" : "WYŁĄCZONE", x + 80, top + 20, 150, d.overlay, () -> d.overlay = !d.overlay);
+                swatches("Kolor", top + 42, d.ovColor, v -> d.ovColor = v);
+                toggle(0, top + 76, "Wypełnienie", d.ovFill, () -> d.ovFill = !d.ovFill);
+                toggle(1, top + 76, "Tęcza", d.ovRainbow, () -> d.ovRainbow = !d.ovRainbow);
+                slider("Widoczność wypełnienia %", top + 100, d.ovAlpha, 5, 80, v -> d.ovAlpha = v);
             } else if (page.equals("Motion Blur")) {
                 c.drawCenteredTextWithShadow(textRenderer, "Smuga za obrazem przy ruchu", x + W / 2, top + 22, 0xFF9090A0);
                 button(d.blur ? "WŁĄCZONE" : "WYŁĄCZONE", x + 80, top + 36, 150, d.blur, () -> d.blur = !d.blur);
@@ -245,7 +280,8 @@ public class MenuScreen extends Screen {
             }
             round(x + 105, top + 60, 100, 46, 0xFF3A4A5A);
             PvPMod.shape(c, x + 155, top + 83, Config.PALETTE[d.crossColor], 0);
-            int t = top + 112;
+            slider("Wielkość celownika %", top + 110, d.crossScale, 40, 300, v -> d.crossScale = v);
+            int t = top + 140;
             if (d.crossShape == 5) {
                 for (int i = 0; i < 121; i++) {
                     int n = i, bx = x + 100 + i % 11 * 10, by = t + i / 11 * 10;
@@ -280,7 +316,7 @@ public class MenuScreen extends Screen {
 
     private void resetCross() {
         var d = Config.data;
-        d.crossShape = 0; d.crossSize = 4; d.crossGap = 2; d.crossThick = 1; d.crossAlpha = 100; d.crossColor = 0;
+        d.crossScale = 100; d.crossShape = 0; d.crossSize = 4; d.crossGap = 2; d.crossThick = 1; d.crossAlpha = 100; d.crossColor = 0;
         d.crossDot = true; d.crossOutline = true; d.crossDynamic = false; d.crossTarget = true; d.crossRainbow = false;
     }
 
@@ -296,7 +332,7 @@ public class MenuScreen extends Screen {
             int cx = x + 6 + i % 3 * 101, cy = top + i / 3 * 76;
             i++;
             boolean on = m.on.getAsBoolean();
-            boolean options = m.name.equals("Motion Blur") || m.name.equals("Mały Ogień") || m.name.equals("Armor HUD") || m.name.equals("Hitboxy") || m.name.equals("Klawisze WASD");
+            boolean options = m.name.equals("Mniejszy Totem") || m.name.equals("Obrys bloku") || m.name.equals("Motion Blur") || m.name.equals("Mały Ogień") || m.name.equals("Armor HUD") || m.name.equals("Hitboxy") || m.name.equals("Klawisze WASD");
             round(cx, cy, 96, 72, on ? Config.accent() : 0xFF44444F);
             round(cx + 1, cy + 1, 94, 70, over(cx, cy, 96, 72) ? 0xFF2A2A34 : 0xFF1E1E26);
             c.drawItem(new ItemStack(m.icon), cx + 40, cy + 10);

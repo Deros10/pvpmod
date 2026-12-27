@@ -31,6 +31,13 @@ public class ViewModelMixin {
         m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(d.vrx));
         m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(side * d.vrz));
         m.scale(s, s, s);
+        if (d.totem && item.isOf(net.minecraft.item.Items.TOTEM_OF_UNDYING)) {
+            float t = d.tHand / 100f;
+            m.translate(0, d.tHandY / 100f, 0);
+            m.translate(px, py, pz);
+            m.scale(t, t, t);
+            m.translate(-px, -py, -pz);
+        }
         m.translate(-px, -py, -pz);
     }
 

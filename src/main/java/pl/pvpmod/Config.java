@@ -9,6 +9,8 @@ public class Config {
     public static class Data {
         public boolean enabled = true, smallFire = true, noExplosions = true, web = true, noParticles = true, fps = true, coords = true, facing = true, ping = true, keys = false;
         public boolean hitbox = false, hbPlayers = true, hbMobs = true, hbItems = false, hbArrows = true, hbSelf = false, hbEye = false, hbLook = false;
+        public boolean overlay = false, ovFill = true, ovRainbow = false, totem = false, totemHide = false, totemNoParticles = false;
+        public int ovColor = 2, ovAlpha = 30, tPop = 50, tX = 0, tY = 0, tHand = 70, tHandY = 0, crossScale = 100;
         public boolean blur = false, blurMove = false, crossOutline = true, crossDynamic = false, crossTarget = true, crossRainbow = false;
         public int blurPower = 50, crossShape = 0, crossThick = 1, crossAlpha = 100;
         public String grid = "0".repeat(121);

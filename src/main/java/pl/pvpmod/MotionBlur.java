@@ -18,7 +18,7 @@ public class MotionBlur {
     public static void render() {
         var d = Config.data;
         var mc = MinecraftClient.getInstance();
-        if (!d.enabled || !d.blur || mc.player == null || mc.currentScreen != null) { ready = false; return; }
+        if (!d.enabled || !d.blur || mc.player == null || mc.currentScreen != null && !(mc.currentScreen instanceof MenuScreen)) { ready = false; return; }
         var main = mc.getFramebuffer();
         int w = main.textureWidth, h = main.textureHeight;
         if (last == null || last.textureWidth != w || last.textureHeight != h) {

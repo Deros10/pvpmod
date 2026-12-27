@@ -34,4 +34,11 @@ public class ParticleMixin {
         else if (Config.data.enabled && Config.data.noExplosions && (effect.getType() == ParticleTypes.EXPLOSION
                 || effect.getType() == ParticleTypes.EXPLOSION_EMITTER)) cir.setReturnValue(null);
     }
+
+    @Inject(method = "addEmitter(Lnet/minecraft/entity/Entity;Lnet/minecraft/particle/ParticleEffect;I)V",
+            at = @At("HEAD"), cancellable = true)
+    private void pvp$totem(net.minecraft.entity.Entity entity, ParticleEffect effect, int age, CallbackInfo ci) {
+        var d = Config.data;
+        if (d.enabled && d.totem && d.totemNoParticles && effect.getType() == ParticleTypes.TOTEM_OF_UNDYING) ci.cancel();
+    }
 }

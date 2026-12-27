@@ -44,6 +44,7 @@ public class PvPMod implements ClientModInitializer {
         });
         WorldRenderEvents.AFTER_TRANSLUCENT.register(this::outline);
         WorldRenderEvents.AFTER_TRANSLUCENT.register(Hitboxes::render);
+        WorldRenderEvents.BLOCK_OUTLINE.register(BlockOverlay::render);
         HudRenderCallback.EVENT.register((ctx, counter) -> hud(ctx));
     }
 
@@ -111,6 +112,11 @@ public class PvPMod implements ClientModInitializer {
     static void shape(DrawContext c, int x, int y, int color, int extra) {
         var d = Config.data;
         int g = d.crossGap + extra, l = d.crossSize, t = d.crossThick, h = t / 2;
+        var m = c.getMatrices();
+        m.push();
+        m.translate(x + 0.5f, y + 0.5f, 0);
+        m.scale(d.crossScale / 100f, d.crossScale / 100f, 1);
+        m.translate(-x - 0.5f, -y - 0.5f, 0);
         List<int[]> r = new ArrayList<>();
         if (d.crossDot) r.add(new int[]{x - h, y - h, t, t});
         if (d.crossShape == 0 || d.crossShape == 1) {
@@ -141,11 +147,13 @@ public class PvPMod implements ClientModInitializer {
         if (d.crossOutline)
             for (int[] q : r) c.fill(q[0] - 1, q[1] - 1, q[0] + q[2] + 1, q[1] + q[3] + 1, alpha);
         for (int[] q : r) c.fill(q[0], q[1], q[0] + q[2], q[1] + q[3], alpha | (color & 0xFFFFFF));
+        m.pop();
     }
 
     static int armorCount() { return Config.data.armorHand ? 5 : 4; }
+    static int armorText() { return Config.data.armorDur > 0 && !Config.data.armorVertical ? 8 : 0; }
     static int armorWidth() { var d = Config.data; return (d.armorVertical ? 48 : armorCount() * 20 + 2) * d.armorScale / 100; }
-    static int armorHeight() { var d = Config.data; return (d.armorVertical ? armorCount() * 20 + 2 : 30) * d.armorScale / 100; }
+    static int armorHeight() { var d = Config.data; return (d.armorVertical ? armorCount() * 20 + 2 : 22 + armorText()) * d.armorScale / 100; }
 
     static void armor(DrawContext ctx, MinecraftClient mc) {
         var d = Config.data;
@@ -161,18 +169,18 @@ public class PvPMod implements ClientModInitializer {
         int n = armorCount();
         if (d.armorSlots) {
             if (d.armorVertical) for (int i = 0; i < n; i++) frame(ctx, 0, i * 20, 21);
-            else frame(ctx, 0, 0, n * 20 + 1);
+            else frame(ctx, 0, armorText(), n * 20 + 1);
         }
         for (int i = 0; i < n; i++) {
             ItemStack s = mc.player.getEquippedStack(slots[i]);
             if (s.isEmpty()) continue;
-            int ix = d.armorVertical ? 3 : i * 20 + 3, iy = d.armorVertical ? i * 20 + 3 : 3;
+            int ix = d.armorVertical ? 3 : i * 20 + 3, iy = d.armorVertical ? i * 20 + 3 : armorText() + 3;
             ctx.drawItem(s, ix, iy);
             ctx.drawStackOverlay(mc.textRenderer, s, ix, iy);
             if (d.armorDur > 0 && s.isDamageable()) {
                 int left = s.getMaxDamage() - s.getDamage(), pct = left * 100 / s.getMaxDamage();
                 m.push();
-                m.translate(d.armorVertical ? 25 : ix - 1, d.armorVertical ? iy + 5 : 23, 0);
+                m.translate(d.armorVertical ? 25 : ix - 1, d.armorVertical ? iy + 5 : 1, 0);
                 m.scale(0.75f, 0.75f, 1);
                 ctx.drawTextWithShadow(mc.textRenderer, d.armorDur == 1 ? pct + "%" : String.valueOf(left), 0, 0,
                         d.armorWarn && pct < 25 ? 0xFFFF5555 : Config.PALETTE[d.valueColor]);
