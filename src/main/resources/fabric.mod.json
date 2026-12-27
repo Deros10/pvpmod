@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1, "id": "pvpmod", "version": "1.0.0", "name": "PvPMod",
   "icon": "assets/pvpmod/icon.png",
+  "description": "Your game, your style. Custom HUD, PvP tools and FPS boost in one mod.",
   "environment": "client",
   "entrypoints": { "client": ["pl.pvpmod.PvPMod"] },
   "mixins": ["pvpmod.mixins.json"],

@@ -6,6 +6,20 @@ import java.util.Map;
 public class Lang {
     private static final Map<String, String> EN = new HashMap<>();
     static {
+        EN.put("Muzyka", "Music");
+        EN.put("Zegar", "Clock");
+        EN.put("Dzień w grze", "Game day");
+        EN.put("Skala interfejsu", "GUI scale");
+        EN.put("Rozmiar interfejsu", "Interface size");
+        EN.put("Włącz Spotify lub YouTube Music", "Play Spotify or YouTube Music");
+        EN.put("Przeciągnij, aby przesunąć. Kółko myszy zmienia wielkość.", "Drag to move. Mouse wheel resizes.");
+        EN.put("Prawy przycisk = domyślnie, ESC = wróć", "Right click = reset, ESC = back");
+        EN.put("Zysk FPS: DUŻY", "FPS gain: BIG");
+        EN.put("Osobna skala: TAK", "Split scale: YES");
+        EN.put("Osobna skala: NIE", "Split scale: NO");
+        EN.put("Gotowe", "Done");
+        EN.put("Pasek: ", "Action bar: ");
+        EN.put("Tak wygląda pasek akcji", "Action bar preview");
         EN.put("Wszystko", "All");
         EN.put("Ekran", "Screen");
         EN.put("Motywy", "Themes");
