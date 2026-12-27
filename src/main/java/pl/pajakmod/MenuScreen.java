@@ -5,18 +5,19 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
 
 public class MenuScreen extends Screen {
-    private static final String[] NAMES = {"Obrys pajęczyn", "Bez cząsteczek bloków", "Licznik FPS", "Koordynaty", "Klawisze WASD"};
+    private static final String[] NAMES = {"Obrys pajęczyn", "Bez cząsteczek bloków", "Licznik FPS", "Koordynaty", "Klawisze WASD", "Kierunek (Facing)", "Ping"};
     private static final int W = 300, H = 210;
     private int x, y;
+    private static int tab;
 
-    public MenuScreen() { super(Text.literal("PajakMod")); }
+    public MenuScreen() { super(Text.literal("PvPMod")); }
 
     @Override
     protected void init() { x = (width - W) / 2; y = (height - H) / 2; }
 
     private boolean get(int i) {
         var d = Config.data;
-        return switch (i) { case 0 -> d.web; case 1 -> d.noParticles; case 2 -> d.fps; case 3 -> d.coords; default -> d.keys; };
+        return switch (i) { case 0 -> d.web; case 1 -> d.noParticles; case 2 -> d.fps; case 3 -> d.coords; case 4 -> d.keys; case 5 -> d.facing; default -> d.ping; };
     }
     private void toggle(int i) {
         var d = Config.data;
@@ -25,7 +26,9 @@ public class MenuScreen extends Screen {
             case 1 -> d.noParticles = !d.noParticles;
             case 2 -> d.fps = !d.fps;
             case 3 -> d.coords = !d.coords;
-            default -> d.keys = !d.keys;
+            case 4 -> d.keys = !d.keys;
+            case 5 -> d.facing = !d.facing;
+            default -> d.ping = !d.ping;
         }
     }
 
@@ -36,34 +39,42 @@ public class MenuScreen extends Screen {
         c.fill(x - 1, y - 1, x + W + 1, y + H + 1, a);
         c.fill(x, y, x + W, y + H, 0xF0121218);
         c.fillGradient(x, y, x + W, y + 24, a, 0xFF121218);
-        c.drawTextWithShadow(textRenderer, "PajakMod", x + 10, y + 8, 0xFFFFFFFF);
+        c.drawTextWithShadow(textRenderer, "PvPMod", x + 10, y + 8, 0xFFFFFFFF);
 
-        for (int i = 0; i < NAMES.length; i++) {
-            int ry = y + 30 + i * 22;
-            boolean hover = inside(mx, my, x + 8, ry, 180, 19);
-            c.fill(x + 8, ry, x + 188, ry + 19, hover ? 0xFF2A2A36 : 0xFF1C1C25);
-            c.drawTextWithShadow(textRenderer, NAMES[i], x + 14, ry + 6, 0xFFE8E8F0);
-            int sx = x + 162;
-            c.fill(sx, ry + 5, sx + 20, ry + 14, get(i) ? a : 0xFF55555F);
-            int knob = get(i) ? sx + 11 : sx + 1;
-            c.fill(knob, ry + 6, knob + 8, ry + 13, 0xFFFFFFFF);
-        }
-        for (int i = 0; i < Config.THEMES.length; i++) {
-            int ry = y + 30 + i * 18;
-            c.fill(x + 198, ry, x + 292, ry + 16, Config.data.theme == i ? a : 0xFF1C1C25);
-            c.drawCenteredTextWithShadow(textRenderer, Config.THEMES[i], x + 245, ry + 4, 0xFFFFFFFF);
-        }
-        if (Config.data.theme == 5) {
-            int[] v = {Config.data.r, Config.data.g, Config.data.b};
-            int[] col = {0xFFE05050, 0xFF50D060, 0xFF5080F0};
-            for (int i = 0; i < 3; i++) {
-                int ry = y + 148 + i * 16;
-                c.fill(x + 8, ry, x + 263, ry + 10, 0xFF1C1C25);
-                c.fill(x + 8, ry, x + 8 + v[i], ry + 10, col[i]);
-                c.drawTextWithShadow(textRenderer, String.valueOf(v[i]), x + 270, ry + 1, 0xFFFFFFFF);
+        button(c, mx, my, "Funkcje", x + 8, y + 28, 140, tab == 0);
+        button(c, mx, my, "Motywy", x + 152, y + 28, 140, tab == 1);
+        if (tab == 0) {
+            for (int i = 0; i < NAMES.length; i++) {
+                int ry = y + 48 + i * 18;
+                button(c, mx, my, "", x + 8, ry, 284, false);
+                c.drawTextWithShadow(textRenderer, NAMES[i], x + 14, ry + 4, 0xFFE8E8F0);
+                int sx = x + 264;
+                c.fill(sx, ry + 3, sx + 20, ry + 12, get(i) ? a : 0xFF55555F);
+                int knob = get(i) ? sx + 11 : sx + 1;
+                c.fill(knob, ry + 4, knob + 8, ry + 11, 0xFFFFFFFF);
+            }
+            button(c, mx, my, "Przesuń klawisze WASD", x + 8, y + 176, 284, false);
+        } else {
+            for (int i = 0; i < Config.THEMES.length; i++)
+                button(c, mx, my, Config.THEMES[i], x + 8 + i % 2 * 144, y + 48 + i / 2 * 20, 140, Config.data.theme == i);
+            if (Config.data.theme == 5) {
+                int[] v = {Config.data.r, Config.data.g, Config.data.b};
+                int[] col = {0xFFE05050, 0xFF50D060, 0xFF5080F0};
+                for (int i = 0; i < 3; i++) {
+                    int ry = y + 130 + i * 16;
+                    c.fill(x + 8, ry, x + 263, ry + 10, 0xFF1C1C25);
+                    c.fill(x + 8, ry, x + 8 + v[i], ry + 10, col[i]);
+                    c.drawTextWithShadow(textRenderer, String.valueOf(v[i]), x + 270, ry + 1, 0xFFFFFFFF);
+                }
             }
         }
         c.drawCenteredTextWithShadow(textRenderer, "ESC = zapisz i zamknij", x + W / 2, y + H - 11, 0xFF888899);
+    }
+
+    private void button(DrawContext c, int mx, int my, String text, int bx, int by, int w, boolean active) {
+        int bg = active ? Config.accent() : inside(mx, my, bx, by, w, 16) ? 0xFF2A2A36 : 0xFF1C1C25;
+        c.fill(bx, by, bx + w, by + 16, bg);
+        c.drawCenteredTextWithShadow(textRenderer, text, bx + w / 2, by + 4, 0xFFFFFFFF);
     }
 
     private static boolean inside(double mx, double my, int bx, int by, int w, int h) {
@@ -71,9 +82,9 @@ public class MenuScreen extends Screen {
     }
 
     private boolean slide(double mx, double my) {
-        if (Config.data.theme != 5) return false;
+        if (tab != 1 || Config.data.theme != 5) return false;
         for (int i = 0; i < 3; i++) {
-            if (!inside(mx, my, x + 4, y + 148 + i * 16, 264, 11)) continue;
+            if (!inside(mx, my, x + 4, y + 130 + i * 16, 264, 11)) continue;
             int v = Math.max(0, Math.min(255, (int) mx - x - 8));
             if (i == 0) Config.data.r = v; else if (i == 1) Config.data.g = v; else Config.data.b = v;
             return true;
@@ -84,10 +95,20 @@ public class MenuScreen extends Screen {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (button != 0) return false;
-        for (int i = 0; i < NAMES.length; i++)
-            if (inside(mx, my, x + 8, y + 30 + i * 22, 180, 19)) { toggle(i); return true; }
-        for (int i = 0; i < Config.THEMES.length; i++)
-            if (inside(mx, my, x + 198, y + 30 + i * 18, 94, 16)) { Config.data.theme = i; return true; }
+        if (inside(mx, my, x + 8, y + 28, 140, 16)) { tab = 0; return true; }
+        if (inside(mx, my, x + 152, y + 28, 140, 16)) { tab = 1; return true; }
+        if (tab == 0) {
+            for (int i = 0; i < NAMES.length; i++)
+                if (inside(mx, my, x + 8, y + 48 + i * 18, 284, 16)) { toggle(i); return true; }
+            if (inside(mx, my, x + 8, y + 176, 284, 16)) {
+                Config.data.keys = true;
+                client.setScreen(new KeysScreen());
+                return true;
+            }
+        } else {
+            for (int i = 0; i < Config.THEMES.length; i++)
+                if (inside(mx, my, x + 8 + i % 2 * 144, y + 48 + i / 2 * 20, 140, 16)) { Config.data.theme = i; return true; }
+        }
         return slide(mx, my);
     }
 

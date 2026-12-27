@@ -7,7 +7,8 @@ import java.nio.file.Path;
 
 public class Config {
     public static class Data {
-        public boolean web = true, noParticles = true, fps = true, coords = true, keys = false;
+        public boolean web = true, noParticles = true, fps = true, coords = true, facing = true, ping = true, keys = false;
+        public int keysX = -1, keysY = -1;
         public int theme = 0, r = 255, g = 120, b = 40;
     }
     public static final String[] THEMES = {"Fiolet", "Ocean", "Las", "Ogień", "Róż", "Własny"};

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1, "id": "pajakmod", "version": "1.0.0", "name": "PajakMod",
+  "schemaVersion": 1, "id": "pajakmod", "version": "1.0.0", "name": "PvPMod",
   "environment": "client",
   "entrypoints": { "client": ["pl.pajakmod.PajakMod"] },
   "mixins": ["pajakmod.mixins.json"],
