@@ -7,10 +7,11 @@ public class Zoom {
     public static KeyBinding key;
     public static float level = 1, extra = 0;
     private static long last;
-    private static boolean cinema, was;
+    private static boolean cinema, was, toggled, held;
 
     public static boolean active() {
-        return Config.data.enabled && Config.data.zoom && key != null && key.isPressed();
+        return Config.data.enabled && Config.data.zoom && key != null
+                && (Config.data.zoomToggle ? toggled : key.isPressed());
     }
 
     private static float target() { return active() ? Math.max(1.5f, Config.data.zoomPower + extra) : 1; }
@@ -19,11 +20,14 @@ public class Zoom {
         long now = System.nanoTime();
         float dt = Math.min(0.1f, (now - last) / 1_000_000_000f);
         last = now;
-        level = Config.data.zoomSmooth ? level + (target() - level) * Math.min(1, dt * 14) : target();
+        level = Config.data.zoomSmooth ? level + (target() - level) * Math.min(1, dt * Config.data.zoomSpeed) : target();
         return fov / level;
     }
 
     public static void tick(MinecraftClient mc) {
+        boolean press = key.isPressed() && mc.currentScreen == null;
+        if (press && !held) toggled = !toggled;
+        held = press;
         boolean now = active();
         if (now && !was) { cinema = mc.options.smoothCameraEnabled; if (Config.data.zoomCinema) mc.options.smoothCameraEnabled = true; }
         if (!now && was) { mc.options.smoothCameraEnabled = cinema; extra = 0; }

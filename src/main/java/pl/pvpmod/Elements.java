@@ -7,12 +7,13 @@ import net.minecraft.client.gui.DrawContext;
 public class Elements {
     public static boolean on(int i) {
         var d = Config.data;
-        return i == 0 ? d.clock : i == 1 ? d.day : i == 2 ? d.music : i == 3 ? d.cps : d.totems;
+        return i == 0 ? d.clock : i == 1 ? d.day : i == 2 ? d.music : i == 3 ? d.cps : i == 4 ? d.totems : d.effects;
     }
 
     public static String text(MinecraftClient mc, int i) {
         if (i == 0) return Lang.t("Godzina: ") + java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
         if (i == 1) return Lang.t("Dzień: ") + (mc.world == null ? 1 : mc.world.getTimeOfDay() / 24000 + 1);
+        if (i == 5) return Lang.t("Efekty");
         if (i == 3) return "CPS: " + clicks.size();
         if (i == 4) return Lang.t("Totemy: ") + (mc.player == null ? 0 : mc.player.getInventory().count(net.minecraft.item.Items.TOTEM_OF_UNDYING));
         Music.poll();
@@ -32,6 +33,14 @@ public class Elements {
     }
 
     private static String[] lines(MinecraftClient mc, int i) {
+        if (i == 5 && mc.player != null && !mc.player.getStatusEffects().isEmpty()) {
+            return mc.player.getStatusEffects().stream().map(e -> {
+                int sec = e.getDuration() / 20;
+                String time = e.isInfinite() ? "∞" : sec / 60 + ":" + String.format("%02d", sec % 60);
+                return e.getEffectType().value().getName().getString()
+                        + (e.getAmplifier() > 0 ? " " + (e.getAmplifier() + 1) : "") + "  " + time;
+            }).toArray(String[]::new);
+        }
         String t = text(mc, i);
         int cut = t.indexOf(" - ");
         if (i != 2 || cut < 0 || !Config.data.musicArtist) return new String[]{t};
@@ -45,7 +54,7 @@ public class Elements {
         return w + (i == 2 ? 36 : 12);
     }
 
-    private static int height(MinecraftClient mc, int i) { return i == 2 ? 30 : 17; }
+    private static int height(MinecraftClient mc, int i) { return i == 2 ? 30 : i == 5 ? lines(mc, i).length * 11 + 6 : 17; }
 
     // zwraca {x, y, szerokość, wysokość}
     public static int[] box(DrawContext c, MinecraftClient mc, int i) {
@@ -59,6 +68,7 @@ public class Elements {
 
     public static void draw(DrawContext c, MinecraftClient mc, int i) {
         if (!on(i)) return;
+        if (i == 5 && !(mc.currentScreen instanceof HudEditScreen) && (mc.player == null || mc.player.getStatusEffects().isEmpty())) return;
         int[] b = box(c, mc, i);
         float s = Config.data.esize[i] / 100f;
         var m = c.getMatrices();
@@ -85,7 +95,7 @@ public class Elements {
             c.drawText(mc.textRenderer, l[0], 31, l.length > 1 ? 6 : 11, 0xFFFFFFFF, sh);
             if (l.length > 1) c.drawText(mc.textRenderer, l[1], 31, 17, 0xFFB8B8C8, sh);
         } else {
-            c.drawText(mc.textRenderer, l[0], 6, 5, 0xFFFFFFFF, sh);
+            for (int k = 0; k < l.length; k++) c.drawText(mc.textRenderer, l[k], 6, 5 + k * 11, 0xFFFFFFFF, sh);
         }
         m.pop();
     }

@@ -101,12 +101,12 @@ public class PvPMod implements ClientModInitializer {
         }
         ctx.getMatrices().pop();
         y = (int) (y * hs);
-        if (!(mc.currentScreen instanceof HudEditScreen)) for (int i = 0; i < 5; i++) Elements.draw(ctx, mc, i);
+        if (!(mc.currentScreen instanceof HudEditScreen)) for (int i = 0; i < 6; i++) Elements.draw(ctx, mc, i);
         if (Config.data.armor && !(mc.currentScreen instanceof MoveScreen)) armor(ctx, mc);
         if (Config.data.keys && !(mc.currentScreen instanceof MoveScreen)) {
             int kx = Config.data.keysX, ky = Config.data.keysY;
             if (kx < 0) { kx = 2; ky = y; }
-            keys(ctx, mc, Math.min(kx, ctx.getScaledWindowWidth() - 58), Math.min(ky, ctx.getScaledWindowHeight() - 38));
+            keys(ctx, mc, Math.min(kx, ctx.getScaledWindowWidth() - 58 * Config.data.keysScale / 100), Math.min(ky, ctx.getScaledWindowHeight() - 38 * Config.data.keysScale / 100));
         }
     }
 
@@ -210,10 +210,17 @@ public class PvPMod implements ClientModInitializer {
 
     static void keys(DrawContext ctx, MinecraftClient mc, int x, int y) {
         var o = mc.options;
+        var m = ctx.getMatrices();
+        float s = Config.data.keysScale / 100f;
+        m.push();
+        m.translate(x, y, 0);
+        m.scale(s, s, 1);
+        m.translate(-x, -y, 0);
         cell(ctx, mc, "W", o.forwardKey, x + 20, y);
         cell(ctx, mc, "A", o.leftKey, x, y + 20);
         cell(ctx, mc, "S", o.backKey, x + 20, y + 20);
         cell(ctx, mc, "D", o.rightKey, x + 40, y + 20);
+        m.pop();
     }
 
     private int label(DrawContext ctx, MinecraftClient mc, String a, int ca, String b, int cb, int y) {

@@ -17,7 +17,7 @@ import java.util.function.IntConsumer;
 public class MenuScreen extends Screen {
     private record Mod(String name, int cat, Item icon, BooleanSupplier on, Runnable flip) {}
     private record Hit(int x, int y, int w, int h, Runnable click, IntConsumer drag) {}
-    private static final String[] TABS = {"Wszystko", "PvP", "Ekran", "FPS", "Motywy", "Czcionki", "Kolor HUD", "Kolory", "ViewModel", "Celownik", "Serwer", "Sprzęt", "Ustawienia", "CPU"};
+    private static final String[] TABS = {"Wszystko", "PvP", "Ekran", "FPS", "Motywy", "Czcionki", "Kolor HUD", "Kolory", "ViewModel", "Celownik", "Serwer", "Sprzęt", "Ustawienia", "CPU", "Dodatki"};
     private static final int W = 400, H = 268;
     private static int tab;
     private static String page = "";
@@ -65,6 +65,8 @@ public class MenuScreen extends Screen {
         mods.add(new Mod("Dalekie skrzynie", 13, Items.CHEST, () -> d.cpuChests, () -> d.cpuChests = !d.cpuChests));
         mods.add(new Mod("Dalekie cząstki", 13, Items.FIREWORK_STAR, () -> d.cpuParticles, () -> d.cpuParticles = !d.cpuParticles));
         mods.add(new Mod("Dalekie pociski", 13, Items.ARROW, () -> d.cpuArrows, () -> d.cpuArrows = !d.cpuArrows));
+        mods.add(new Mod("Czas efektów", 1, Items.POTION, () -> d.effects, () -> d.effects = !d.effects));
+        mods.add(new Mod("Podgląd shulkera", 1, Items.SHULKER_BOX, () -> d.shulker, () -> d.shulker = !d.shulker));
         mods.add(new Mod("Zoom", 1, Items.SPYGLASS, () -> d.zoom, () -> d.zoom = !d.zoom));
         mods.add(new Mod("Mniej obrazów", 10, Items.PAINTING, () -> d.srvPaintings, () -> d.srvPaintings = !d.srvPaintings));
         mods.add(new Mod("Motion Blur", 2, Items.FEATHER, () -> d.blur, () -> d.blur = !d.blur));
@@ -130,6 +132,8 @@ public class MenuScreen extends Screen {
             java.util.Map.entry("Zoom", "Przybliżenie jak luneta, pod klawiszem C"),
             java.util.Map.entry("Dalekie cząstki", "Nie tworzy cząsteczek dalej niż 16 kratek"),
             java.util.Map.entry("Dalekie pociski", "Nie rysuje strzał dalej niż 24 kratki"),
+            java.util.Map.entry("Czas efektów", "Lista mikstur i ile im zostało"),
+            java.util.Map.entry("Podgląd shulkera", "Najedź na shulkera, żeby zobaczyć zawartość"),
             java.util.Map.entry("Pajęczyny", "Kolorowy obrys pajęczyn"),
             java.util.Map.entry("Mały Ogień", "Mniejszy ogień na ekranie, gdy się palisz"),
             java.util.Map.entry("Bez wybuchów", "Ukrywa cząsteczki wybuchów"),
@@ -308,6 +312,14 @@ public class MenuScreen extends Screen {
                 sw("Kółko myszy zmienia zoom", top + 122, d.zoomScroll, () -> d.zoomScroll = !d.zoomScroll);
                 sw("Ciemna ramka", top + 142, d.zoomFrame, () -> d.zoomFrame = !d.zoomFrame);
                 sw("Pokaż przybliżenie", top + 162, d.zoomText, () -> d.zoomText = !d.zoomText);
+                sw("Przełącznik zamiast trzymania", top + 182, d.zoomToggle, () -> d.zoomToggle = !d.zoomToggle);
+                sw("Ukryj rękę przy zoomie", top + 202, d.zoomHand, () -> d.zoomHand = !d.zoomHand);
+                slider("Szybkość płynności", top + 224, d.zoomSpeed, 4, 30, v -> d.zoomSpeed = v);
+                slider("Skok kółka myszy", top + 250, d.zoomStep, 1, 4, v -> d.zoomStep = v);
+                button("Resetuj zoom", x + 80, top + 278, 150, false, () -> {
+                    d.zoomPower = 4; d.zoomSpeed = 14; d.zoomStep = 1; d.zoomSmooth = true; d.zoomCinema = false;
+                    d.zoomScroll = true; d.zoomFrame = true; d.zoomText = true; d.zoomToggle = false; d.zoomHand = true;
+                });
             } else if (page.equals("Motion Blur")) {
                 c.drawCenteredTextWithShadow(textRenderer, Lang.t("Smuga za obrazem przy ruchu"), x + 155, top + 22, 0xFF9090A0);
                 button(d.blur ? "WŁĄCZONE" : "WYŁĄCZONE", x + 80, top + 36, 150, d.blur, () -> d.blur = !d.blur);
@@ -429,6 +441,22 @@ public class MenuScreen extends Screen {
                 d.rounded = true; d.sound = true; d.anim = true; d.dim = false; d.menuAlpha = 100;
                 d.hudShadow = true; d.hudBg = false; d.hudRight = false; d.hudScale = 100;
             });
+        } else if (tab == 14) {
+            c.drawCenteredTextWithShadow(textRenderer, "Osobne mody innych autorów, instaluje się je obok", x + 155, top, 0xFF9090A0);
+            String[][] extra = {
+                    {"Szybkie chunki", "Szybciej ładuje świat", "c2me", "https://modrinth.com/mod/c2me-fabric"},
+                    {"Szybkie skrzynie", "Więcej FPS przy skrzyniach", "enhancedblockentities", "https://modrinth.com/mod/ebe"},
+                    {"Łączenie XP", "Mniej lagów od kulek XP", "clumps", "https://modrinth.com/mod/clumps"},
+                    {"Naprawy błędów", "Poprawia błędy gry", "debugify", "https://modrinth.com/mod/debugify"}};
+            for (int i = 0; i < extra.length; i++) {
+                String[] e = extra[i];
+                int by = top + 16 + i * 34;
+                boolean have = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded(e[2]);
+                round(x + 8, by, 294, 30, 0xFF22222C);
+                c.drawTextWithShadow(textRenderer, e[0], x + 16, by + 5, 0xFFFFFFFF);
+                c.drawTextWithShadow(textRenderer, e[1], x + 16, by + 17, 0xFF9090A0);
+                button(have ? "MASZ" : "Pobierz", x + 228, by + 7, 68, have, () -> net.minecraft.util.Util.getOperatingSystem().open(e[3]));
+            }
         } else {
             toggle(0, top, "Własny celownik", d.cross, () -> d.cross = !d.cross);
             toggle(1, top, "Domyślne (reset)", false, this::resetCross);
@@ -544,7 +572,7 @@ public class MenuScreen extends Screen {
             int cx = x + 5 + i % 4 * 99, cy = top + i / 4 * 76;
             i++;
             boolean on = m.on.getAsBoolean();
-            boolean options = java.util.List.of("Zoom", "Skala interfejsu", "Muzyka", "Licznik CPS", "Licznik totemów").contains(m.name) || m.name.equals("Mniejszy Totem") || m.name.equals("Obrys bloku") || m.name.equals("Motion Blur") || m.name.equals("Mały Ogień") || m.name.equals("Armor HUD") || m.name.equals("Hitboxy") || m.name.equals("Klawisze WASD");
+            boolean options = java.util.List.of("Czas efektów", "Zoom", "Skala interfejsu", "Muzyka", "Licznik CPS", "Licznik totemów").contains(m.name) || m.name.equals("Mniejszy Totem") || m.name.equals("Obrys bloku") || m.name.equals("Motion Blur") || m.name.equals("Mały Ogień") || m.name.equals("Armor HUD") || m.name.equals("Hitboxy") || m.name.equals("Klawisze WASD");
             round(cx, cy, 96, 72, on ? Config.accent() : 0xFF44444F);
             round(cx + 1, cy + 1, 94, 70, over(cx, cy, 96, 72) ? 0xFF2A2A34 : 0xFF1E1E26);
             c.drawItem(new ItemStack(m.icon), cx + 40, cy + 10);
@@ -561,6 +589,7 @@ public class MenuScreen extends Screen {
 
     private void open(String name) {
         if (name.equals("Skala interfejsu")) { client.setScreen(new ScaleScreen()); return; }
+        if (name.equals("Czas efektów")) { Config.data.effects = true; client.setScreen(new HudEditScreen(5)); return; }
         if (name.equals("Licznik CPS")) { Config.data.cps = true; client.setScreen(new HudEditScreen(3)); return; }
         if (name.equals("Licznik totemów")) { Config.data.totems = true; client.setScreen(new HudEditScreen(4)); return; }
         if (name.equals("Klawisze WASD")) { Config.data.keys = true; client.setScreen(new MoveScreen(false)); }

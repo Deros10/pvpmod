@@ -19,6 +19,7 @@ public class ViewModelMixin {
     private void pvp$before(AbstractClientPlayerEntity player, float tickDelta, float pitch, Hand hand, float swing,
                             ItemStack item, float equip, MatrixStack m, VertexConsumerProvider v, int light, CallbackInfo ci) {
         var d = Config.data;
+        if (d.enabled && d.zoomHand && pl.pvpmod.Zoom.level > 1.3f) { ci.cancel(); return; }
         if (d.enabled && d.hideOff && hand == Hand.OFF_HAND) { ci.cancel(); return; }
         m.push();
         if (!d.enabled) return;

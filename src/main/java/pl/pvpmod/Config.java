@@ -15,9 +15,10 @@ public class Config {
         public int musicStyle = 0;
         public boolean zoom = true, zoomSmooth = true, zoomCinema = false, zoomScroll = true, zoomFrame = true, zoomText = true;
         public boolean cpuParticles = false, cpuArrows = false;
-        public boolean[] noBg = new boolean[5], noShadow = new boolean[5];
-        public int zoomPower = 4;
-        public int[] ex = {-1, -1, -1, -1, -1}, ey = {-1, -1, -1, -1, -1}, esize = {100, 100, 100, 100, 100};
+        public boolean[] noBg = new boolean[6], noShadow = new boolean[6];
+        public int zoomPower = 4, zoomSpeed = 14, zoomStep = 1, keysScale = 100;
+        public boolean zoomToggle = false, zoomHand = true, effects = false, shulker = true;
+        public int[] ex = {-1, -1, -1, -1, -1, -1}, ey = {-1, -1, -1, -1, -1, -1}, esize = {100, 100, 100, 100, 100, 100};
         public int titleScale = 100, actionScale = 100, bossScale = 100;
         public boolean english = false, guiSplit = false, clock = false, day = false;
         public int guiHud = 2, guiMenu = 3;
@@ -65,8 +66,8 @@ public class Config {
         try {
             Data d = new Gson().fromJson(Files.readString(FILE), Data.class);
             if (d != null) {
-                if (d.ex == null || d.ex.length < 5) { d.ex = new Data().ex; d.ey = new Data().ey; d.esize = new Data().esize; }
-                if (d.noBg == null || d.noShadow == null) { d.noBg = new boolean[5]; d.noShadow = new boolean[5]; }
+                if (d.ex == null || d.ex.length < 6) { d.ex = new Data().ex; d.ey = new Data().ey; d.esize = new Data().esize; }
+                if (d.noBg == null || d.noBg.length < 6 || d.noShadow == null || d.noShadow.length < 6) { d.noBg = new boolean[6]; d.noShadow = new boolean[6]; }
                 data = d;
             }
         } catch (Exception ignored) { }
