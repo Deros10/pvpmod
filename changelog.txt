@@ -1,10 +1,1 @@
-NOWE
-Historia aktualizacji pobierana z internetu
-Nowe mody w Dodatkach
-Więcej opcji w zakładce Sprzęt
 
-Aktualizacja 6
-Custom HUD w jednym edytorze
-
-Aktualizacja 5
-Nowy boczny panel i Auto FPS
