@@ -10,6 +10,16 @@ public class Music {
     private static volatile boolean busy;
     private static long last;
 
+    // klawisze multimedialne: 177 wstecz, 179 pauza, 176 dalej
+    public static void key(int code) {
+        if (!System.getProperty("os.name").startsWith("Windows")) return;
+        try {
+            new ProcessBuilder("powershell", "-NoProfile", "-Command",
+                    "(New-Object -ComObject WScript.Shell).SendKeys([string][char]" + code + ")").start();
+            last = 0;
+        } catch (Exception ignored) { }
+    }
+
     public static void poll() {
         if (busy || System.currentTimeMillis() - last < 4000 || !System.getProperty("os.name").startsWith("Windows")) return;
         busy = true;

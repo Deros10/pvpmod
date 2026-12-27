@@ -17,7 +17,8 @@ public class Fonts {
             "Serif",
             "Wąska",
             "Carlito",
-            "Caladea"};
+            "Caladea",
+            "Montserrat", "Open Sans", "Roboto", "Source Sans", "DM Sans", "Bitter", "Gelasio", "Lora", "Poppins Light", "Poppins Skos"};
 
     public static Identifier id(int i) {
         return i == 0 ? Identifier.ofVanilla("default") : Identifier.of("pvpmod", "f" + (i - 1));

@@ -41,6 +41,7 @@ public class PvPMod implements ClientModInitializer {
             while (particles.wasPressed()) { Config.data.noParticles = !Config.data.noParticles; Config.save(); }
             if (++ticks % 10 == 0) scan(mc);
             Effects.tick(mc);
+            Elements.tick(mc);
         });
         WorldRenderEvents.AFTER_TRANSLUCENT.register(this::outline);
         WorldRenderEvents.AFTER_TRANSLUCENT.register(Hitboxes::render);
@@ -96,7 +97,7 @@ public class PvPMod implements ClientModInitializer {
         }
         ctx.getMatrices().pop();
         y = (int) (y * hs);
-        if (!(mc.currentScreen instanceof HudEditScreen)) for (int i = 0; i < 3; i++) Elements.draw(ctx, mc, i);
+        if (!(mc.currentScreen instanceof HudEditScreen)) for (int i = 0; i < 5; i++) Elements.draw(ctx, mc, i);
         if (Config.data.armor && !(mc.currentScreen instanceof MoveScreen)) armor(ctx, mc);
         if (Config.data.keys && !(mc.currentScreen instanceof MoveScreen)) {
             int kx = Config.data.keysX, ky = Config.data.keysY;

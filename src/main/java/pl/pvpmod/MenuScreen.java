@@ -17,7 +17,7 @@ import java.util.function.IntConsumer;
 public class MenuScreen extends Screen {
     private record Mod(String name, int cat, Item icon, BooleanSupplier on, Runnable flip) {}
     private record Hit(int x, int y, int w, int h, Runnable click, IntConsumer drag) {}
-    private static final String[] TABS = {"Wszystko", "PvP", "Ekran", "FPS", "Motywy", "Czcionki", "Kolor HUD", "Kolory", "ViewModel", "Celownik", "Serwer", "Sprzęt", "Ustawienia"};
+    private static final String[] TABS = {"Wszystko", "PvP", "Ekran", "FPS", "Motywy", "Czcionki", "Kolor HUD", "Kolory", "ViewModel", "Celownik", "Serwer", "Sprzęt", "Ustawienia", "CPU"};
     private static final int W = 400, H = 268;
     private static int tab;
     private static String page = "";
@@ -57,8 +57,15 @@ public class MenuScreen extends Screen {
         mods.add(new Mod("Bez zniekształceń", 3, Items.ENDER_EYE, () -> o.getDistortionEffectScale().getValue() == 0, () -> o.getDistortionEffectScale().setValue(o.getDistortionEffectScale().getValue() == 0 ? 1.0 : 0.0)));
         mods.add(new Mod("Skala interfejsu", 2, Items.PAINTING, () -> d.guiSplit, () -> d.guiSplit = !d.guiSplit));
         mods.add(new Mod("Muzyka", 2, Items.MUSIC_DISC_CAT, () -> d.music, () -> d.music = !d.music));
-        mods.add(new Mod("Zegar", 2, Items.CLOCK, () -> d.clock, () -> d.clock = !d.clock));
-        mods.add(new Mod("Dzień w grze", 2, Items.SUNFLOWER, () -> d.day, () -> d.day = !d.day));
+        mods.add(new Mod("Licznik CPS", 1, Items.WOODEN_SWORD, () -> d.cps, () -> d.cps = !d.cps));
+        mods.add(new Mod("Licznik totemów", 1, Items.TOTEM_OF_UNDYING, () -> d.totems, () -> d.totems = !d.totems));
+        mods.add(new Mod("Auto Kucanie", 1, Items.LEATHER_LEGGINGS, () -> o.getSneakToggled().getValue(), () -> o.getSneakToggled().setValue(!o.getSneakToggled().getValue())));
+        mods.add(new Mod("Maks. jasność", 2, Items.GLOWSTONE, () -> o.getGamma().getValue() >= 1.0, () -> o.getGamma().setValue(o.getGamma().getValue() >= 1.0 ? 0.5 : 1.0)));
+        mods.add(new Mod("Napisy dźwięków", 2, Items.NOTE_BLOCK, () -> o.getShowSubtitles().getValue(), () -> o.getShowSubtitles().setValue(!o.getShowSubtitles().getValue())));
+        mods.add(new Mod("Dalekie skrzynie", 13, Items.CHEST, () -> d.cpuChests, () -> d.cpuChests = !d.cpuChests));
+        mods.add(new Mod("Bez kulek XP", 13, Items.EXPERIENCE_BOTTLE, () -> d.srvOrbs, () -> d.srvOrbs = !d.srvOrbs));
+        mods.add(new Mod("Bez spadających", 13, Items.SAND, () -> d.srvFalling, () -> d.srvFalling = !d.srvFalling));
+        mods.add(new Mod("Mniej obrazów", 10, Items.PAINTING, () -> d.srvPaintings, () -> d.srvPaintings = !d.srvPaintings));
         mods.add(new Mod("Motion Blur", 2, Items.FEATHER, () -> d.blur, () -> d.blur = !d.blur));
         mods.add(new Mod("Armor HUD", 1, Items.DIAMOND_CHESTPLATE, () -> d.armor, () -> d.armor = !d.armor));
         mods.add(new Mod("Hitboxy", 1, Items.ARMOR_STAND, () -> d.hitbox, () -> d.hitbox = !d.hitbox));
@@ -110,6 +117,15 @@ public class MenuScreen extends Screen {
             java.util.Map.entry("Muzyka", "Tytuł piosenki ze Spotify lub YouTube Music"),
             java.util.Map.entry("Zegar", "Prawdziwa godzina, można przesuwać"),
             java.util.Map.entry("Dzień w grze", "Numer dnia w świecie, można przesuwać"),
+            java.util.Map.entry("Licznik CPS", "Kliknięcia na sekundę"),
+            java.util.Map.entry("Licznik totemów", "Ile masz totemów w ekwipunku"),
+            java.util.Map.entry("Auto Kucanie", "Kucanie działa jak przełącznik"),
+            java.util.Map.entry("Maks. jasność", "Najwyższa zwykła jasność gry"),
+            java.util.Map.entry("Napisy dźwięków", "Pokazuje skąd słychać dźwięki"),
+            java.util.Map.entry("Dalekie skrzynie", "Nie rysuje skrzyń i tabliczek dalej niż 24 kratki"),
+            java.util.Map.entry("Bez kulek XP", "Nie rysuje kulek doświadczenia"),
+            java.util.Map.entry("Bez spadających", "Nie rysuje spadającego piasku i żwiru"),
+            java.util.Map.entry("Mniej obrazów", "Ukrywa obrazy dalej niż 12 kratek"),
             java.util.Map.entry("Pajęczyny", "Kolorowy obrys pajęczyn"),
             java.util.Map.entry("Mały Ogień", "Mniejszy ogień na ekranie, gdy się palisz"),
             java.util.Map.entry("Bez wybuchów", "Ukrywa cząsteczki wybuchów"),
@@ -157,6 +173,21 @@ public class MenuScreen extends Screen {
 
     private void toggle(int i, int top, String name, boolean on, Runnable click) {
         button(name, x + 8 + i % 2 * 149, top + i / 2 * 20, 145, on, click);
+    }
+
+    private void header(String name, int by) {
+        round(x + 8, by, 294, 14, Config.accent() & 0xFFFFFF | 0x50000000);
+        c.drawCenteredTextWithShadow(textRenderer, Lang.t(name), x + 155, by + 3, 0xFFFFFFFF);
+    }
+
+    // wiersz z przełącznikiem
+    private void sw(String name, int by, boolean on, Runnable click) {
+        round(x + 8, by, 294, 18, over(x + 8, by, 294, 18) ? 0xFF2E2E3A : 0xFF22222C);
+        c.drawTextWithShadow(textRenderer, Lang.t(name), x + 16, by + 5, 0xFFFFFFFF);
+        round(x + 268, by + 3, 26, 12, on ? Config.accent() : 0xFF55555F);
+        round(x + (on ? 283 : 269), by + 4, 10, 10, 0xFFFFFFFF);
+        hits.add(new Hit(x + 8, by, 294, 18, click, null));
+        bottom = Math.max(bottom, by + 18);
     }
 
     private void slider(String label, int by, int value, int min, int max, IntConsumer set) {
@@ -242,6 +273,25 @@ public class MenuScreen extends Screen {
                 toggle(0, top + 76, "Wypełnienie", d.ovFill, () -> d.ovFill = !d.ovFill);
                 toggle(1, top + 76, "Tęcza", d.ovRainbow, () -> d.ovRainbow = !d.ovRainbow);
                 slider("Widoczność wypełnienia %", top + 100, d.ovAlpha, 5, 80, v -> d.ovAlpha = v);
+            } else if (page.equals("Muzyka")) {
+                int[] box = Elements.box(c, client, 2);
+                var ms = c.getMatrices();
+                boolean was = d.music;
+                d.music = true;
+                ms.push();
+                ms.translate(x + 155 - box[2] / 2f - box[0], top + 20 - box[1], 0);
+                Elements.draw(c, client, 2);
+                ms.pop();
+                d.music = was;
+                button("<< Wstecz", x + 8, top + 58, 95, false, () -> Music.key(177));
+                button("Play / Pauza", x + 107, top + 58, 95, false, () -> Music.key(179));
+                button("Dalej >>", x + 206, top + 58, 95, false, () -> Music.key(176));
+                sw("Widżet na ekranie", top + 80, d.music, () -> d.music = !d.music);
+                sw("Pokaż wykonawcę", top + 100, d.musicArtist, () -> d.musicArtist = !d.musicArtist);
+                sw("Animowane słupki", top + 120, d.musicBars, () -> d.musicBars = !d.musicBars);
+                String[] looks = {"Ciemny", "Kolor motywu", "Szklany"};
+                for (int i = 0; i < 3; i++) { int n = i; button(looks[i], x + 8 + i * 99, top + 142, 95, d.musicStyle == i, () -> d.musicStyle = n); }
+                button("Przesuń i zmień rozmiar", x + 60, top + 164, 190, false, () -> { d.music = true; client.setScreen(new HudEditScreen(2)); });
             } else if (page.equals("Motion Blur")) {
                 c.drawCenteredTextWithShadow(textRenderer, Lang.t("Smuga za obrazem przy ruchu"), x + 155, top + 22, 0xFF9090A0);
                 button(d.blur ? "WŁĄCZONE" : "WYŁĄCZONE", x + 80, top + 36, 150, d.blur, () -> d.blur = !d.blur);
@@ -291,7 +341,7 @@ public class MenuScreen extends Screen {
             for (int i = 0; i < Fonts.NAMES.length; i++) {
                 int n = i;
                 button(Text.literal(Fonts.NAMES[i]).setStyle(Style.EMPTY.withFont(Fonts.id(i))),
-                        x + 8 + i % 2 * 149, top + i / 2 * 20, 145, d.font == i, () -> d.font = n);
+                        x + 3 + i % 3 * 102, top + i / 3 * 20, 100, d.font == i, () -> d.font = n);
             }
         } else if (tab == 6) {
             swatches("Kolor nazw: FPS, XYZ, facing, ping", top, d.nameColor, v -> d.nameColor = v);
@@ -340,21 +390,26 @@ public class MenuScreen extends Screen {
             slider("Limit FPS (mniej = chłodniejszy PC)", top + 136, o.getMaxFps().getValue(), 30, 260, v -> o.getMaxFps().setValue(v / 10 * 10));
             c.drawCenteredTextWithShadow(textRenderer, "Więcej RAM ustawisz w launcherze (-Xmx4G)", x + 155, top + 166, 0xFF9090A0);
         } else if (tab == 12) {
-            c.drawCenteredTextWithShadow(textRenderer, Lang.t("Menu"), x + 155, top, a);
-            toggle(0, top + 12, "Zaokrąglone rogi", d.rounded, () -> d.rounded = !d.rounded);
-            toggle(1, top + 12, "Dźwięk kliknięcia", d.sound, () -> d.sound = !d.sound);
-            toggle(2, top + 12, "Animacja otwierania", d.anim, () -> d.anim = !d.anim);
-            toggle(3, top + 12, "Przyciemniaj tło", d.dim, () -> d.dim = !d.dim);
-            slider("Widoczność menu %", top + 54, d.menuAlpha, 40, 100, v -> d.menuAlpha = v);
-            c.drawCenteredTextWithShadow(textRenderer, Lang.t("Napisy na ekranie"), x + 155, top + 84, a);
-            toggle(0, top + 96, "Cień napisów", d.hudShadow, () -> d.hudShadow = !d.hudShadow);
-            toggle(1, top + 96, "Tło pod napisami", d.hudBg, () -> d.hudBg = !d.hudBg);
-            button(d.hudRight ? "Strona: prawa" : "Strona: lewa", x + 8, top + 116, 294, false, () -> d.hudRight = !d.hudRight);
-            slider("Wielkość napisów %", top + 138, d.hudScale, 50, 200, v -> d.hudScale = v);
-            c.drawCenteredTextWithShadow(textRenderer, Lang.t("Język / Language"), x + 155, top + 168, a);
-            button("Polski", x + 8, top + 180, 145, !d.english, () -> d.english = false);
-            button("English", x + 157, top + 180, 145, d.english, () -> d.english = true);
-            button("Domyślne ustawienia", x + 80, top + 204, 150, false, () -> {
+            header("Menu", top);
+            sw("Zaokrąglone rogi", top + 18, d.rounded, () -> d.rounded = !d.rounded);
+            sw("Dźwięk kliknięcia", top + 38, d.sound, () -> d.sound = !d.sound);
+            sw("Animacja otwierania", top + 58, d.anim, () -> d.anim = !d.anim);
+            sw("Przyciemniaj tło", top + 78, d.dim, () -> d.dim = !d.dim);
+            slider("Widoczność menu %", top + 98, d.menuAlpha, 40, 100, v -> d.menuAlpha = v);
+            header("Napisy na ekranie", top + 128);
+            sw("Cień napisów", top + 146, d.hudShadow, () -> d.hudShadow = !d.hudShadow);
+            sw("Tło pod napisami", top + 166, d.hudBg, () -> d.hudBg = !d.hudBg);
+            sw("Napisy po prawej stronie", top + 186, d.hudRight, () -> d.hudRight = !d.hudRight);
+            slider("Wielkość napisów %", top + 206, d.hudScale, 50, 200, v -> d.hudScale = v);
+            header("Godzina i dzień", top + 236);
+            sw("Pokaż godzinę", top + 254, d.clock, () -> d.clock = !d.clock);
+            button("Ustaw miejsce godziny", x + 8, top + 274, 294, false, () -> { d.clock = true; client.setScreen(new HudEditScreen(0)); });
+            sw("Pokaż dzień w grze", top + 296, d.day, () -> d.day = !d.day);
+            button("Ustaw miejsce dnia", x + 8, top + 316, 294, false, () -> { d.day = true; client.setScreen(new HudEditScreen(1)); });
+            header("Język / Language", top + 342);
+            button("Polski", x + 8, top + 360, 145, !d.english, () -> d.english = false);
+            button("English", x + 157, top + 360, 145, d.english, () -> d.english = true);
+            button("Domyślne ustawienia", x + 80, top + 384, 150, false, () -> {
                 d.rounded = true; d.sound = true; d.anim = true; d.dim = false; d.menuAlpha = 100;
                 d.hudShadow = true; d.hudBg = false; d.hudRight = false; d.hudScale = 100;
             });
@@ -417,7 +472,9 @@ public class MenuScreen extends Screen {
     }
 
     private static final java.util.Map<String, String> GAIN = java.util.Map.ofEntries(
-            java.util.Map.entry("FPS Boost", "DUŻY"), java.util.Map.entry("Mało chunków", "DUŻY"),
+            java.util.Map.entry("FPS Boost", "DUŻY"), java.util.Map.entry("Dalekie skrzynie", "DUŻY przy wielu skrzyniach"),
+            java.util.Map.entry("Bez kulek XP", "MAŁY, więcej przy farmach"), java.util.Map.entry("Bez spadających", "MAŁY, więcej przy dużych zawałach"),
+            java.util.Map.entry("Mniej obrazów", "MAŁY"), java.util.Map.entry("Mało chunków", "DUŻY"),
             java.util.Map.entry("Dalecy gracze", "DUŻY na zatłoczonym spawnie"),
             java.util.Map.entry("Bez cząstek", "ŚREDNI, duży przy wybuchach"), java.util.Map.entry("Szybka grafika", "ŚREDNI"),
             java.util.Map.entry("Bliskie moby", "ŚREDNI przy wielu mobach"), java.util.Map.entry("Mniej stojaków", "ŚREDNI przy wielu hologramach"),
@@ -440,7 +497,7 @@ public class MenuScreen extends Screen {
         d.crossDot = true; d.crossOutline = true; d.crossDynamic = false; d.crossTarget = true; d.crossRainbow = false;
     }
 
-    private boolean cardTab() { return tab < 4 || tab == 10; }
+    private boolean cardTab() { return tab < 4 || tab == 10 || tab == 13; }
 
     private void view(int vx, int vy, int vz, int size) {
         var d = Config.data;
@@ -470,7 +527,7 @@ public class MenuScreen extends Screen {
             int cx = x + 5 + i % 4 * 99, cy = top + i / 4 * 76;
             i++;
             boolean on = m.on.getAsBoolean();
-            boolean options = java.util.List.of("Skala interfejsu", "Muzyka", "Zegar", "Dzień w grze").contains(m.name) || m.name.equals("Mniejszy Totem") || m.name.equals("Obrys bloku") || m.name.equals("Motion Blur") || m.name.equals("Mały Ogień") || m.name.equals("Armor HUD") || m.name.equals("Hitboxy") || m.name.equals("Klawisze WASD");
+            boolean options = java.util.List.of("Skala interfejsu", "Muzyka", "Licznik CPS", "Licznik totemów").contains(m.name) || m.name.equals("Mniejszy Totem") || m.name.equals("Obrys bloku") || m.name.equals("Motion Blur") || m.name.equals("Mały Ogień") || m.name.equals("Armor HUD") || m.name.equals("Hitboxy") || m.name.equals("Klawisze WASD");
             round(cx, cy, 96, 72, on ? Config.accent() : 0xFF44444F);
             round(cx + 1, cy + 1, 94, 70, over(cx, cy, 96, 72) ? 0xFF2A2A34 : 0xFF1E1E26);
             c.drawItem(new ItemStack(m.icon), cx + 40, cy + 10);
@@ -486,13 +543,9 @@ public class MenuScreen extends Screen {
     }
 
     private void open(String name) {
-        int el = java.util.List.of("Zegar", "Dzień w grze", "Muzyka").indexOf(name);
         if (name.equals("Skala interfejsu")) { client.setScreen(new ScaleScreen()); return; }
-        if (el >= 0) {
-            if (!Elements.on(el)) mods.stream().filter(m -> m.name.equals(name)).forEach(m -> m.flip.run());
-            client.setScreen(new HudEditScreen(el));
-            return;
-        }
+        if (name.equals("Licznik CPS")) { Config.data.cps = true; client.setScreen(new HudEditScreen(3)); return; }
+        if (name.equals("Licznik totemów")) { Config.data.totems = true; client.setScreen(new HudEditScreen(4)); return; }
         if (name.equals("Klawisze WASD")) { Config.data.keys = true; client.setScreen(new MoveScreen(false)); }
         else { page = name;  scroll = 0; }
     }

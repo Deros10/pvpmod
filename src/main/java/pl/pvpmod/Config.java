@@ -10,8 +10,10 @@ public class Config {
         public boolean enabled = true, smallFire = true, noExplosions = true, web = true, noParticles = true, fps = true, coords = true, facing = true, ping = true, keys = false;
         public boolean hitbox = false, hbPlayers = true, hbMobs = true, hbItems = false, hbArrows = true, hbSelf = false, hbEye = false, hbLook = false;
         public boolean srvPlayers = false, srvStands = false, srvFrames = false, srvItems = false;
-        public boolean music = false;
-        public int[] ex = {-1, -1, -1}, ey = {-1, -1, -1}, esize = {100, 100, 100};
+        public boolean music = false, cps = false, totems = false, musicArtist = true, musicBars = true;
+        public boolean cpuChests = false, srvOrbs = false, srvPaintings = false, srvFalling = false;
+        public int musicStyle = 0;
+        public int[] ex = {-1, -1, -1, -1, -1}, ey = {-1, -1, -1, -1, -1}, esize = {100, 100, 100, 100, 100};
         public int titleScale = 100, actionScale = 100, bossScale = 100;
         public boolean english = false, guiSplit = false, clock = false, day = false;
         public int guiHud = 2, guiMenu = 3;
@@ -58,7 +60,10 @@ public class Config {
     public static void load() {
         try {
             Data d = new Gson().fromJson(Files.readString(FILE), Data.class);
-            if (d != null) data = d;
+            if (d != null) {
+                if (d.ex == null || d.ex.length < 5) { d.ex = new Data().ex; d.ey = new Data().ey; d.esize = new Data().esize; }
+                data = d;
+            }
         } catch (Exception ignored) { }
     }
     public static void save() {

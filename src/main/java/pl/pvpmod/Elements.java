@@ -7,23 +7,53 @@ import net.minecraft.client.gui.DrawContext;
 public class Elements {
     public static boolean on(int i) {
         var d = Config.data;
-        return i == 0 ? d.clock : i == 1 ? d.day : d.music;
+        return i == 0 ? d.clock : i == 1 ? d.day : i == 2 ? d.music : i == 3 ? d.cps : d.totems;
     }
 
     public static String text(MinecraftClient mc, int i) {
         if (i == 0) return Lang.t("Godzina: ") + java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
         if (i == 1) return Lang.t("Dzień: ") + (mc.world == null ? 1 : mc.world.getTimeOfDay() / 24000 + 1);
+        if (i == 3) return "CPS: " + clicks.size();
+        if (i == 4) return Lang.t("Totemy: ") + (mc.player == null ? 0 : mc.player.getInventory().count(net.minecraft.item.Items.TOTEM_OF_UNDYING));
         Music.poll();
-        return "♫ " + (Music.song.isEmpty() ? Lang.t("Włącz Spotify lub YouTube Music") : Music.song);
+        return Music.song.isEmpty() ? Lang.t("Włącz Spotify lub YouTube Music") : Music.song;
     }
+
+    private static final java.util.ArrayDeque<Long> clicks = new java.util.ArrayDeque<>();
+    private static boolean down;
+
+    // liczy kliknięcia lewym z ostatniej sekundy
+    public static void tick(MinecraftClient mc) {
+        boolean now = mc.options.attackKey.isPressed();
+        long t = System.currentTimeMillis();
+        if (now && !down) clicks.add(t);
+        down = now;
+        while (!clicks.isEmpty() && t - clicks.peek() > 1000) clicks.poll();
+    }
+
+    private static String[] lines(MinecraftClient mc, int i) {
+        String t = text(mc, i);
+        int cut = t.indexOf(" - ");
+        if (i != 2 || cut < 0 || !Config.data.musicArtist) return new String[]{t};
+        // Spotify podaje "Wykonawca - Tytuł"
+        return new String[]{t.substring(cut + 3), t.substring(0, cut)};
+    }
+
+    private static int width(MinecraftClient mc, int i) {
+        int w = 0;
+        for (String l : lines(mc, i)) w = Math.max(w, mc.textRenderer.getWidth(l));
+        return w + (i == 2 ? 36 : 12);
+    }
+
+    private static int height(MinecraftClient mc, int i) { return i == 2 ? 30 : 17; }
 
     // zwraca {x, y, szerokość, wysokość}
     public static int[] box(DrawContext c, MinecraftClient mc, int i) {
         var d = Config.data;
-        int w = (mc.textRenderer.getWidth(text(mc, i)) + 12) * d.esize[i] / 100, h = 17 * d.esize[i] / 100;
+        int w = width(mc, i) * d.esize[i] / 100, h = height(mc, i) * d.esize[i] / 100;
         int sw = c.getScaledWindowWidth(), sh = c.getScaledWindowHeight();
         int x = d.ex[i] < 0 ? sw - w - 4 : Math.min(d.ex[i], sw - w);
-        int y = d.ey[i] < 0 ? 4 + i * 22 : Math.min(d.ey[i], sh - h);
+        int y = d.ey[i] < 0 ? 4 + i * 32 : Math.min(d.ey[i], sh - h);
         return new int[]{x, y, w, h};
     }
 
@@ -35,10 +65,26 @@ public class Elements {
         m.push();
         m.translate(b[0], b[1], 0);
         m.scale(s, s, 1);
-        int w = mc.textRenderer.getWidth(text(mc, i)) + 12;
-        c.fill(0, 0, w, 17, 0x90000000);
-        c.fill(0, 0, 2, 17, Config.accent());
-        c.drawTextWithShadow(mc.textRenderer, text(mc, i), 7, 5, 0xFFFFFFFF);
+        var d = Config.data;
+        int w = width(mc, i), h = height(mc, i);
+        int bg = i != 2 || d.musicStyle == 0 ? 0xC0101016 : d.musicStyle == 1 ? Config.accent() & 0xFFFFFF | 0xB0000000 : 0x30000000;
+        c.fill(1, 0, w - 1, h, bg);
+        c.fill(0, 1, 1, h - 1, bg);
+        c.fill(w - 1, 1, w, h - 1, bg);
+        String[] l = lines(mc, i);
+        if (i == 2) {
+            c.fill(4, 4, 26, 26, 0xFF1DB954);
+            for (int k = 0; k < 4; k++) {
+                int bar = d.musicBars && !Music.song.isEmpty()
+                        ? 4 + (int) (Math.abs(Math.sin(System.currentTimeMillis() / (170.0 + k * 45) + k)) * 12) : 6;
+                c.fill(7 + k * 5, 23 - bar, 10 + k * 5, 23, 0xFFFFFFFF);
+            }
+            c.drawTextWithShadow(mc.textRenderer, l[0], 31, l.length > 1 ? 6 : 11, 0xFFFFFFFF);
+            if (l.length > 1) c.drawTextWithShadow(mc.textRenderer, l[1], 31, 17, 0xFFB8B8C8);
+        } else {
+            c.fill(0, 1, 2, h - 1, Config.accent());
+            c.drawTextWithShadow(mc.textRenderer, l[0], 7, 5, 0xFFFFFFFF);
+        }
         m.pop();
     }
 }

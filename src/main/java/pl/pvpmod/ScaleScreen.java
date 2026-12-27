@@ -3,6 +3,8 @@ package pl.pvpmod;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.ClickableWidget;
+import net.minecraft.client.gui.widget.SliderWidget;
 import net.minecraft.text.Text;
 
 public class ScaleScreen extends Screen {
@@ -12,18 +14,34 @@ public class ScaleScreen extends Screen {
     protected void init() {
         var d = Config.data;
         add(d.guiSplit ? "Osobna skala: TAK" : "Osobna skala: NIE", 6, 22, 150, () -> d.guiSplit = !d.guiSplit);
-        row(0, () -> d.guiHud = Math.max(1, d.guiHud - 1), () -> d.guiHud = Math.min(6, d.guiHud + 1));
-        row(1, () -> d.guiMenu = Math.max(1, d.guiMenu - 1), () -> d.guiMenu = Math.min(6, d.guiMenu + 1));
-        row(2, () -> d.titleScale = Math.max(30, d.titleScale - 10), () -> d.titleScale = Math.min(200, d.titleScale + 10));
-        row(3, () -> d.actionScale = Math.max(50, d.actionScale - 10), () -> d.actionScale = Math.min(200, d.actionScale + 10));
-        row(4, () -> d.bossScale = Math.max(50, d.bossScale - 10), () -> d.bossScale = Math.min(150, d.bossScale + 10));
+        slide(0, "HUD", 1, 6, d.guiHud, v -> d.guiHud = v);
+        slide(1, "Menu", 1, 6, d.guiMenu, v -> d.guiMenu = v);
+        slide(2, "Title %", 30, 200, d.titleScale, v -> d.titleScale = v);
+        slide(3, "Pasek akcji %", 50, 200, d.actionScale, v -> d.actionScale = v);
+        slide(4, "Boss %", 50, 150, d.bossScale, v -> d.bossScale = v);
         add("Domyślne", 6, 160, 72, () -> { d.guiSplit = false; d.guiHud = 2; d.guiMenu = 3; d.titleScale = 100; d.actionScale = 100; d.bossScale = 100; });
         add("Gotowe", 84, 160, 72, this::close);
     }
 
-    private void row(int i, Runnable less, Runnable more) {
-        add("-", 6, 46 + i * 22, 20, less);
-        add("+", 136, 46 + i * 22, 20, more);
+    private void slide(int i, String name, int min, int max, int value, java.util.function.IntConsumer set) {
+        ScaleScreen screen = this;
+        addDrawableChild(new SliderWidget(6, 46 + i * 22, 150, 20, Text.literal(Lang.t(name) + ": " + value), (value - min) / (double) (max - min)) {
+            private int now() { return min + (int) Math.round(this.value * (max - min)); }
+
+            @Override
+            protected void updateMessage() { setMessage(Text.literal(Lang.t(name) + ": " + now())); }
+
+            @Override
+            protected void applyValue() { set.accept(now()); }
+
+            // skala ekranu zmienia się po puszczeniu myszki, żeby suwak nie uciekał
+            @Override
+            public void onRelease(double mx, double my) {
+                super.onRelease(mx, my);
+                Config.save();
+                Scale.apply(screen);
+            }
+        });
     }
 
     private void add(String text, int x, int y, int w, Runnable click) {
@@ -40,10 +58,7 @@ public class ScaleScreen extends Screen {
         var d = Config.data;
         c.fill(2, 4, 160, 184, 0xD016161C);
         c.drawCenteredTextWithShadow(textRenderer, Lang.t("Rozmiar interfejsu"), 81, 10, Config.accent());
-        for (var child : children()) ((ButtonWidget) child).render(c, mx, my, delta);
-        String[] rows = {"HUD: " + d.guiHud, "Menu: " + d.guiMenu, "Title: " + d.titleScale + "%",
-                Lang.t("Pasek: ") + d.actionScale + "%", "Boss: " + d.bossScale + "%"};
-        for (int i = 0; i < rows.length; i++) c.drawCenteredTextWithShadow(textRenderer, rows[i], 81, 52 + i * 22, 0xFFFFFFFF);
+        for (var child : children()) ((ClickableWidget) child).render(c, mx, my, delta);
         // podgląd
         int cx = width / 2;
         sample(c, "Minecraft", cx, height / 2 - 30, 4f * d.titleScale / 100f);
