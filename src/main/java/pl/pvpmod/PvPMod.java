@@ -80,6 +80,9 @@ public class PvPMod implements ClientModInitializer {
         int y = 2;
         if (Config.data.cross && mc.options.getPerspective().isFirstPerson()) crosshair(ctx);
         int n = Config.PALETTE[Config.data.nameColor], v = Config.PALETTE[Config.data.valueColor];
+        float hs = Config.data.hudScale / 100f;
+        ctx.getMatrices().push();
+        ctx.getMatrices().scale(hs, hs, 1);
         if (Config.data.fps) y = label(ctx, mc, "FPS: ", n, String.valueOf(mc.getCurrentFps()), v, y);
         if (Config.data.coords) {
             BlockPos p = mc.player.getBlockPos();
@@ -91,6 +94,8 @@ public class PvPMod implements ClientModInitializer {
             var entry = mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
             if (entry != null) y = label(ctx, mc, "ping: ", n, String.valueOf(entry.getLatency()), v, y);
         }
+        ctx.getMatrices().pop();
+        y = (int) (y * hs);
         if (Config.data.armor && !(mc.currentScreen instanceof MoveScreen)) armor(ctx, mc);
         if (Config.data.keys && !(mc.currentScreen instanceof MoveScreen)) {
             int kx = Config.data.keysX, ky = Config.data.keysY;
@@ -206,8 +211,12 @@ public class PvPMod implements ClientModInitializer {
     }
 
     private int label(DrawContext ctx, MinecraftClient mc, String a, int ca, String b, int cb, int y) {
-        ctx.drawTextWithShadow(mc.textRenderer, a, 3, y, ca);
-        ctx.drawTextWithShadow(mc.textRenderer, b, 3 + mc.textRenderer.getWidth(a), y, cb);
+        var d = Config.data;
+        int wa = mc.textRenderer.getWidth(a), w = wa + mc.textRenderer.getWidth(b);
+        int x = d.hudRight ? (int) (ctx.getScaledWindowWidth() * 100f / d.hudScale) - w - 3 : 3;
+        if (d.hudBg) ctx.fill(x - 2, y - 1, x + w + 2, y + 10, 0x90000000);
+        ctx.drawText(mc.textRenderer, a, x, y, ca, d.hudShadow);
+        ctx.drawText(mc.textRenderer, b, x + wa, y, cb, d.hudShadow);
         return y + 11;
     }
 

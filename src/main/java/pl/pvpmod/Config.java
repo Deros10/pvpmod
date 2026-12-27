@@ -10,6 +10,8 @@ public class Config {
         public boolean enabled = true, smallFire = true, noExplosions = true, web = true, noParticles = true, fps = true, coords = true, facing = true, ping = true, keys = false;
         public boolean hitbox = false, hbPlayers = true, hbMobs = true, hbItems = false, hbArrows = true, hbSelf = false, hbEye = false, hbLook = false;
         public boolean srvPlayers = false, srvStands = false, srvFrames = false, srvItems = false;
+        public boolean rounded = true, sound = true, anim = true, dim = false, hudShadow = true, hudBg = false, hudRight = false;
+        public int menuAlpha = 100, hudScale = 100;
         public boolean overlay = false, ovFill = true, ovRainbow = false, totem = false, totemHide = false, totemNoParticles = false;
         public int ovColor = 2, ovAlpha = 30, tPop = 50, tX = 0, tY = 0, tHand = 70, tHandY = 0, crossScale = 100;
         public boolean blur = false, blurMove = false, crossOutline = true, crossDynamic = false, crossTarget = true, crossRainbow = false;
@@ -27,9 +29,13 @@ public class Config {
         public int theme = 0, r = 255, g = 120, b = 40;
     }
     public static final String[] THEMES = {"Fiolet", "Ocean", "Las", "Ogień", "Róż", "Własny",
-            "Czerwony", "Złoty", "Limonka", "Turkus", "Niebieski", "Biały"};
+            "Czerwony", "Złoty", "Limonka", "Turkus", "Niebieski", "Biały",
+            "Krwisty", "Koral", "Brzoskwinia", "Bursztyn", "Oliwka", "Mięta", "Szmaragd", "Morski",
+            "Błękit", "Szafir", "Indygo", "Lawenda", "Śliwka", "Magenta", "Malina", "Grafit", "Tęcza"};
     private static final int[] COLORS = {0x9B6CFF, 0x22B8F0, 0x3DDC84, 0xFF6B35, 0xFF5FA2, 0,
-            0xE5383B, 0xD9A404, 0x84CC16, 0x14B8A6, 0x3B5BFF, 0x9CA3AF};
+            0xE5383B, 0xD9A404, 0x84CC16, 0x14B8A6, 0x3B5BFF, 0x9CA3AF,
+            0xB91C1C, 0xFF7F6E, 0xFFAB76, 0xF59E0B, 0x808A2C, 0x6EE7B7, 0x059669, 0x0E7490,
+            0x60A5FA, 0x1D4ED8, 0x6366F1, 0xC4B5FD, 0x7E22CE, 0xD946EF, 0xE11D6A, 0x4B5563, -1};
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("pvpmod.json");
     public static Data data = new Data();
 
@@ -41,6 +47,7 @@ public class Config {
     public static int accent() {
         int rgb = data.theme >= 0 && data.theme < COLORS.length && data.theme != 5 ? COLORS[data.theme]
                 : (data.r << 16) | (data.g << 8) | data.b;
+        if (rgb == -1) rgb = java.awt.Color.HSBtoRGB(System.currentTimeMillis() % 5000 / 5000f, 0.7f, 1f);
         return 0xFF000000 | rgb;
     }
     public static void load() {
