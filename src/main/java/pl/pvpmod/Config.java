@@ -8,6 +8,8 @@ import java.nio.file.Path;
 public class Config {
     public static class Data {
         public boolean enabled = true, smallFire = true, noExplosions = true, web = true, noParticles = true, fps = true, coords = true, facing = true, ping = true, keys = false;
+        public boolean armor = true, armorVertical = false, armorPercent = true, noAll = false, noAnim = false;
+        public int armorX = -1, armorY = -1;
         public boolean fpsBoost = false, colorOn = false, saved = false, oShadows = true;
         public int nameColor = 0, valueColor = 0, sat = 6, tone = 0, vx = 0, vy = 0, vz = 0, vsize = 100, vrot = 0, oBlend = 2, oView = 12;
         public double oDist = 1.0;

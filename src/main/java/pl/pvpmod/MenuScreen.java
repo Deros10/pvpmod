@@ -1,6 +1,7 @@
 package pl.pvpmod;
 
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.option.CloudRenderMode;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -14,7 +15,7 @@ import java.util.function.BooleanSupplier;
 
 public class MenuScreen extends Screen {
     private record Mod(String name, int cat, Item icon, BooleanSupplier on, Runnable flip) {}
-    private static final String[] TABS = {"Wszystko", "PvP", "Ekran", "Motywy", "Czcionki", "Napisy", "Kolory", "ViewModel", "FPS"};
+    private static final String[] TABS = {"Wszystko", "PvP", "Ekran", "Motywy", "Czcionki", "Kolor HUD", "Kolory", "ViewModel", "FPS"};
     private static final int W = 310, H = 254;
     private static int tab;
     private final List<Mod> mods = new ArrayList<>();
@@ -25,11 +26,26 @@ public class MenuScreen extends Screen {
     public MenuScreen() {
         super(Text.literal("PvPMod"));
         var d = Config.data;
+        var mc = net.minecraft.client.MinecraftClient.getInstance();
+        var o = mc.options;
+        var er = mc.getEntityRenderDispatcher();
+        mods.add(new Mod("Armor HUD", 1, Items.DIAMOND_CHESTPLATE, () -> d.armor, () -> d.armor = !d.armor));
+        mods.add(new Mod("Hitboxy", 1, Items.ARMOR_STAND, er::shouldRenderHitboxes, () -> er.setRenderHitboxes(!er.shouldRenderHitboxes())));
+        mods.add(new Mod("Auto Sprint", 1, Items.DIAMOND_BOOTS, () -> o.getSprintToggled().getValue(), () -> o.getSprintToggled().setValue(!o.getSprintToggled().getValue())));
+        mods.add(new Mod("Stałe FOV", 1, Items.SPYGLASS, () -> o.getFovEffectScale().getValue() == 0, () -> o.getFovEffectScale().setValue(o.getFovEffectScale().getValue() == 0 ? 1.0 : 0.0)));
+        mods.add(new Mod("Bez przechyłu", 1, Items.SHIELD, () -> o.getDamageTiltStrength().getValue() == 0, () -> o.getDamageTiltStrength().setValue(o.getDamageTiltStrength().getValue() == 0 ? 1.0 : 0.0)));
+        mods.add(new Mod("Bez cząstek", 8, Items.BLAZE_POWDER, () -> d.noAll, () -> d.noAll = !d.noAll));
+        mods.add(new Mod("Bez animacji", 8, Items.MAGMA_BLOCK, () -> d.noAnim, () -> d.noAnim = !d.noAnim));
+        mods.add(new Mod("Bez chmur", 8, Items.WHITE_WOOL, () -> o.getCloudRenderMode().getValue() == CloudRenderMode.OFF,
+                () -> o.getCloudRenderMode().setValue(o.getCloudRenderMode().getValue() == CloudRenderMode.OFF ? CloudRenderMode.FANCY : CloudRenderMode.OFF)));
+        mods.add(new Mod("Bez cieni", 8, Items.COAL, () -> !o.getEntityShadows().getValue(), () -> o.getEntityShadows().setValue(!o.getEntityShadows().getValue())));
+        mods.add(new Mod("Bez VSync", 8, Items.REDSTONE, () -> !o.getEnableVsync().getValue(), () -> o.getEnableVsync().setValue(!o.getEnableVsync().getValue())));
+        mods.add(new Mod("Bez limitu FPS", 8, Items.SUGAR, () -> o.getMaxFps().getValue() >= 260, () -> o.getMaxFps().setValue(o.getMaxFps().getValue() >= 260 ? 120 : 260)));
         mods.add(new Mod("FPS Boost", 8, Items.FIREWORK_ROCKET, () -> d.fpsBoost, () -> d.fpsBoost = !d.fpsBoost));
         mods.add(new Mod("Pajęczyny", 1, Items.COBWEB, () -> d.web, () -> d.web = !d.web));
         mods.add(new Mod("Mały Ogień", 1, Items.FLINT_AND_STEEL, () -> d.smallFire, () -> d.smallFire = !d.smallFire));
         mods.add(new Mod("Bez wybuchów", 1, Items.END_CRYSTAL, () -> d.noExplosions, () -> d.noExplosions = !d.noExplosions));
-        mods.add(new Mod("Bez odłamków", 1, Items.IRON_PICKAXE, () -> d.noParticles, () -> d.noParticles = !d.noParticles));
+        mods.add(new Mod("Bez pyłu bloków", 1, Items.IRON_PICKAXE, () -> d.noParticles, () -> d.noParticles = !d.noParticles));
         mods.add(new Mod("Klawisze WASD", 2, Items.OAK_BUTTON, () -> d.keys, () -> d.keys = !d.keys));
         mods.add(new Mod("Licznik FPS", 2, Items.CLOCK, () -> d.fps, () -> d.fps = !d.fps));
         mods.add(new Mod("Koordynaty", 2, Items.MAP, () -> d.coords, () -> d.coords = !d.coords));
@@ -39,6 +55,29 @@ public class MenuScreen extends Screen {
 
     @Override
     protected void init() { x = (width - W) / 2; y = (height - H) / 2; }
+
+    private static final java.util.Map<String, String> HELP = java.util.Map.ofEntries(
+            java.util.Map.entry("Pajęczyny", "Kolorowy obrys pajęczyn"),
+            java.util.Map.entry("Mały Ogień", "Mniejszy ogień na ekranie, gdy się palisz"),
+            java.util.Map.entry("Bez wybuchów", "Ukrywa cząsteczki wybuchów"),
+            java.util.Map.entry("Bez pyłu bloków", "Bez okruchów przy kopaniu bloków"),
+            java.util.Map.entry("Armor HUD", "Pokazuje zbroję i jej wytrzymałość"),
+            java.util.Map.entry("Hitboxy", "Pokazuje ramki wokół graczy i mobów"),
+            java.util.Map.entry("Auto Sprint", "Klawisz sprintu działa jak przełącznik"),
+            java.util.Map.entry("Stałe FOV", "Widok nie rozszerza się przy biegu"),
+            java.util.Map.entry("Bez przechyłu", "Kamera nie przechyla się po trafieniu"),
+            java.util.Map.entry("Klawisze WASD", "Pokazuje wciśnięte klawisze"),
+            java.util.Map.entry("Licznik FPS", "Pokazuje liczbę klatek"),
+            java.util.Map.entry("Koordynaty", "Pokazuje Twoją pozycję XYZ"),
+            java.util.Map.entry("Kierunek", "Pokazuje stronę świata"),
+            java.util.Map.entry("Ping", "Pokazuje opóźnienie serwera"),
+            java.util.Map.entry("FPS Boost", "Mocne obniżenie grafiki dla większych FPS"),
+            java.util.Map.entry("Bez cząstek", "Wyłącza wszystkie cząsteczki"),
+            java.util.Map.entry("Bez animacji", "Zatrzymuje animacje wody, lawy i ognia"),
+            java.util.Map.entry("Bez chmur", "Wyłącza chmury"),
+            java.util.Map.entry("Bez cieni", "Wyłącza cienie pod postaciami"),
+            java.util.Map.entry("Bez VSync", "Nie ogranicza FPS do monitora"),
+            java.util.Map.entry("Bez limitu FPS", "Zdejmuje limit klatek"));
 
     private boolean cards() { return tab < 3 || tab == 8; }
 
@@ -73,7 +112,7 @@ public class MenuScreen extends Screen {
     public void render(DrawContext c, int mx, int my, float delta) {
         var d = Config.data;
         int a = Config.accent();
-        c.fill(0, 0, width, height, 0x90000000);
+        if (tab != 5) c.fill(0, 0, width, height, 0x90000000);
         round(c, x - 1, y - 1, W + 2, H + 2, a);
         round(c, x, y, W, H, 0xFF16161C);
         c.drawTextWithShadow(textRenderer, "PvP", x + 9, y + 9, 0xFFFFFFFF);
@@ -107,14 +146,18 @@ public class MenuScreen extends Screen {
                         x + 8 + i % 2 * 149, y + 68 + i / 2 * 20, 145, d.font == i, mx, my);
         } else if (tab == 5) {
             for (int row = 0; row < 2; row++) {
-                c.drawTextWithShadow(textRenderer, row == 0 ? "Kolor nazw (XYZ, ping...)" : "Kolor liczb", x + 17, y + 68 + row * 38, 0xFFFFFFFF);
+                c.drawTextWithShadow(textRenderer, row == 0 ? "Kolor nazw: fps, XYZ, facing, ping" : "Kolor liczb i kierunku", x + 17, y + 68 + row * 38, 0xFFFFFFFF);
                 for (int i = 0; i < Config.PALETTE.length; i++) {
                     if ((row == 0 ? d.nameColor : d.valueColor) == i) round(c, x + 15 + i * 28, y + 78 + row * 38, 28, 20, a);
                     round(c, x + 17 + i * 28, y + 80 + row * 38, 24, 16, Config.PALETTE[i]);
                 }
             }
-            c.drawTextWithShadow(textRenderer, "XYZ: ", x + 110, y + 152, Config.PALETTE[d.nameColor]);
-            c.drawTextWithShadow(textRenderer, "24 66 41", x + 110 + textRenderer.getWidth("XYZ: "), y + 152, Config.PALETTE[d.valueColor]);
+            c.drawCenteredTextWithShadow(textRenderer, "Kolory napisów w lewym górnym rogu:", x + W / 2, y + 148, 0xFF9090A0);
+            String[][] ex = {{"fps: ", "300"}, {"XYZ: ", "24 66 41"}, {"facing: ", "west"}, {"ping: ", "20"}};
+            for (int i = 0; i < 4; i++) {
+                c.drawTextWithShadow(textRenderer, ex[i][0], x + 110, y + 164 + i * 12, Config.PALETTE[d.nameColor]);
+                c.drawTextWithShadow(textRenderer, ex[i][1], x + 110 + textRenderer.getWidth(ex[i][0]), y + 164 + i * 12, Config.PALETTE[d.valueColor]);
+            }
         } else if (tab == 6) {
             button(c, Text.literal(d.colorOn ? "Kolory: WŁĄCZONE" : "Kolory: WYŁĄCZONE"), x + 80, y + 68, 150, d.colorOn, mx, my);
             slider(c, "Nasycenie %", y + 96, d.sat * 25, 0, 200, a);
@@ -139,13 +182,19 @@ public class MenuScreen extends Screen {
                 c.drawCenteredTextWithShadow(textRenderer, m.name, cx + 48, cy + 35, 0xFFFFFFFF);
                 round(c, cx + 5, cy + 52, 86, 15, on ? a : 0xFF44444F);
                 c.drawCenteredTextWithShadow(textRenderer, on ? "WŁĄCZONE" : "WYŁĄCZONE", cx + 48, cy + 56, 0xFFFFFFFF);
-                if (m.name.equals("Mały Ogień") || m.name.equals("Klawisze WASD")) {
+                if (m.name.equals("Mały Ogień") || m.name.equals("Klawisze WASD") || m.name.equals("Armor HUD")) {
                     round(c, cx + 78, cy + 4, 14, 14, 0xFF383844);
                     for (int l = 0; l < 3; l++) c.fill(cx + 81, cy + 7 + l * 3, cx + 89, cy + 8 + l * 3, 0xFFFFFFFF);
                 }
             }
         }
         c.disableScissor();
+        if (cards() && !fireView && my > y + 64) {
+            var list = visible();
+            for (int i = 0; i < list.size(); i++)
+                if (in(mx, my, x + 6 + i % 3 * 101, y + 66 + i / 3 * 76 - scroll, 96, 72))
+                    c.drawTooltip(textRenderer, Text.literal(HELP.getOrDefault(list.get(i).name, "")), mx, my);
+        }
     }
 
     private boolean slide(double mx, double my) {
@@ -220,7 +269,8 @@ public class MenuScreen extends Screen {
                 if (!in(mx, my, cx, cy, 96, 72)) continue;
                 boolean onButton = my >= cy + 52;
                 if (m.name.equals("Mały Ogień") && !onButton) fireView = true;
-                else if (m.name.equals("Klawisze WASD") && !onButton) { d.keys = true; client.setScreen(new KeysScreen()); }
+                else if (m.name.equals("Klawisze WASD") && !onButton) { d.keys = true; client.setScreen(new MoveScreen(false)); }
+                else if (m.name.equals("Armor HUD") && !onButton) { d.armor = true; client.setScreen(new MoveScreen(true)); }
                 else m.flip.run();
                 return true;
             }
@@ -255,7 +305,7 @@ public class MenuScreen extends Screen {
     }
 
     @Override
-    public void removed() { Config.save(); }
+    public void removed() { Config.save(); client.options.write(); }
 
     @Override
     public boolean shouldPause() { return false; }

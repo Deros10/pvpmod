@@ -7,6 +7,8 @@ import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.block.Blocks;
+import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.item.ItemStack;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.option.KeyBinding;
@@ -74,7 +76,7 @@ public class PvPMod implements ClientModInitializer {
         if (!Config.data.enabled || mc.player == null || mc.options.hudHidden) return;
         int y = 2;
         int n = Config.PALETTE[Config.data.nameColor], v = Config.PALETTE[Config.data.valueColor];
-        if (Config.data.fps) y = label(ctx, mc, String.valueOf(mc.getCurrentFps()), v, " FPS", n, y);
+        if (Config.data.fps) y = label(ctx, mc, "fps: ", n, String.valueOf(mc.getCurrentFps()), v, y);
         if (Config.data.coords) {
             BlockPos p = mc.player.getBlockPos();
             y = label(ctx, mc, "XYZ: ", n, p.getX() + " " + p.getY() + " " + p.getZ(), v, y);
@@ -85,10 +87,35 @@ public class PvPMod implements ClientModInitializer {
             var entry = mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
             if (entry != null) y = label(ctx, mc, "ping: ", n, String.valueOf(entry.getLatency()), v, y);
         }
-        if (Config.data.keys && !(mc.currentScreen instanceof KeysScreen)) {
+        if (Config.data.armor && !(mc.currentScreen instanceof MoveScreen)) armor(ctx, mc);
+        if (Config.data.keys && !(mc.currentScreen instanceof MoveScreen)) {
             int kx = Config.data.keysX, ky = Config.data.keysY;
             if (kx < 0) { kx = 2; ky = y; }
             keys(ctx, mc, Math.min(kx, ctx.getScaledWindowWidth() - 58), Math.min(ky, ctx.getScaledWindowHeight() - 38));
+        }
+    }
+
+    static int armorWidth() { return Config.data.armorVertical ? 42 : 112; }
+    static int armorHeight() { return Config.data.armorVertical ? 72 : 26; }
+
+    static void armor(DrawContext ctx, MinecraftClient mc) {
+        var d = Config.data;
+        int x = d.armorX, y = d.armorY;
+        if (x < 0) { x = ctx.getScaledWindowWidth() / 2 + 95; y = ctx.getScaledWindowHeight() - armorHeight() - 2; }
+        x = Math.min(x, ctx.getScaledWindowWidth() - armorWidth());
+        y = Math.min(y, ctx.getScaledWindowHeight() - armorHeight());
+        EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+        for (int i = 0; i < 4; i++) {
+            ItemStack s = mc.player.getEquippedStack(slots[i]);
+            if (s.isEmpty()) continue;
+            int ix = d.armorVertical ? x : x + i * 28, iy = d.armorVertical ? y + i * 18 : y;
+            ctx.drawItem(s, ix, iy);
+            ctx.drawStackOverlay(mc.textRenderer, s, ix, iy);
+            if (d.armorPercent && s.isDamageable()) {
+                String t = (s.getMaxDamage() - s.getDamage()) * 100 / s.getMaxDamage() + "%";
+                ctx.drawTextWithShadow(mc.textRenderer, t, d.armorVertical ? ix + 18 : ix,
+                        d.armorVertical ? iy + 5 : iy + 17, Config.PALETTE[d.valueColor]);
+            }
         }
     }
 

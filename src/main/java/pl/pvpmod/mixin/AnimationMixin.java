@@ -11,6 +11,6 @@ import pl.pvpmod.Config;
 public class AnimationMixin {
     @Inject(method = "tickAnimatedSprites", at = @At("HEAD"), cancellable = true)
     private void pvp$still(CallbackInfo ci) {
-        if (Config.boost()) ci.cancel();
+        if (Config.boost() || Config.data.enabled && Config.data.noAnim) ci.cancel();
     }
 }
