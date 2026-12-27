@@ -7,6 +7,7 @@ import pl.pvpmod.mixin.GameRendererInvoker;
 
 public class Effects {
     private static boolean colorApplied;
+    private static int timer;
 
     public static void tick(MinecraftClient mc) {
         var d = Config.data;
@@ -18,6 +19,21 @@ public class Effects {
             colorApplied = false;
         }
         var o = mc.options;
+        if (d.enabled && d.autoFps && mc.world != null) {
+            if (d.autoBase == 0) d.autoBase = o.getViewDistance().getValue();
+            if (++timer >= 80 && mc.currentScreen == null && mc.isWindowFocused()) {
+                timer = 0;
+                int view = o.getViewDistance().getValue(), fps = mc.getCurrentFps();
+                int target = Math.min(d.autoTarget, o.getMaxFps().getValue() - 10);
+                if (fps < target && view > 4) o.getViewDistance().setValue(view - 1);
+                else if (fps > target * 3 / 2 && view < d.autoBase) o.getViewDistance().setValue(view + 1);
+            }
+        } else if (!d.autoFps && d.autoBase != 0) {
+            o.getViewDistance().setValue(d.autoBase);
+            d.autoBase = 0;
+            o.write();
+            Config.save();
+        }
         if (Config.boost() && !d.saved) {
             d.oShadows = o.getEntityShadows().getValue();
             d.oClouds = o.getCloudRenderMode().getValue().name();

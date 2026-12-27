@@ -2,33 +2,40 @@ package pl.pvpmod;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.render.RenderLayer;
 import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.util.Identifier;
 import java.util.ArrayList;
 import java.util.Collections;
 
-// czas i poziom na zwykłych ikonach efektów w prawym górnym rogu
 public class EffectTimer {
-    public static void draw(DrawContext c, MinecraftClient mc) {
-        if (!Config.data.effects || mc.player == null) return;
+    public static int count(MinecraftClient mc) {
+        return mc.player == null ? 0 : mc.player.getStatusEffects().size();
+    }
+
+    public static void draw(DrawContext c, MinecraftClient mc, boolean bg, boolean shadow) {
+        if (mc.player == null) return;
         var list = new ArrayList<StatusEffectInstance>(mc.player.getStatusEffects());
-        list.sort(Collections.reverseOrder()); // ta sama kolejność co w grze
-        int good = 0, bad = 0;
+        list.sort(Collections.reverseOrder());
+        int x = 0;
+        if (list.isEmpty()) c.drawText(mc.textRenderer, "0:30", 2, 15, 0xFFFFFFFF, shadow);
         for (StatusEffectInstance e : list) {
-            if (!e.shouldShowIcon()) continue;
-            boolean beneficial = e.getEffectType().value().isBeneficial();
-            int x = c.getScaledWindowWidth() - 25 * (beneficial ? ++good : ++bad);
-            int y = (beneficial ? 1 : 27) + (mc.isDemo() ? 15 : 0);
+            if (bg) c.drawGuiTexture(RenderLayer::getGuiTextured, Identifier.ofVanilla("hud/effect_background"), x, 0, 24, 24);
+            var sprite = mc.getStatusEffectSpriteManager().getSprite(e.getEffectType());
+            c.drawSpriteStretched(RenderLayer::getGuiTextured, sprite, x + 3, 2, 18, 18);
             int sec = e.getDuration() / 20;
             String time = e.isInfinite() ? "∞" : sec >= 60 ? sec / 60 + ":" + String.format("%02d", sec % 60) : String.valueOf(sec);
             var m = c.getMatrices();
             m.push();
             m.translate(0, 0, 200);
-            c.drawCenteredTextWithShadow(mc.textRenderer, time, x + 12, y + 15, !e.isInfinite() && sec <= 10 ? 0xFFFF5555 : 0xFFFFFFFF);
-            if (e.getAmplifier() > 0 && e.getAmplifier() < 10) {
-                String level = new String[]{"II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"}[e.getAmplifier() - 1];
-                c.drawTextWithShadow(mc.textRenderer, level, x + 23 - mc.textRenderer.getWidth(level), y + 2, 0xFFFFE055);
+            c.drawText(mc.textRenderer, time, x + 12 - mc.textRenderer.getWidth(time) / 2, 15,
+                    !e.isInfinite() && sec <= 10 ? 0xFFFF5555 : 0xFFFFFFFF, shadow);
+            if (e.getAmplifier() > 0) {
+                String level = String.valueOf(e.getAmplifier() + 1);
+                c.drawText(mc.textRenderer, level, x + 22 - mc.textRenderer.getWidth(level), 2, 0xFFFFE055, shadow);
             }
             m.pop();
+            x += 25;
         }
     }
 }

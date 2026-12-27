@@ -11,6 +11,11 @@ import pl.pvpmod.Config;
 
 @Mixin(InGameHud.class)
 public class CrosshairMixin {
+    @Inject(method = "renderStatusEffectOverlay", at = @At("HEAD"), cancellable = true)
+    private void pvp$effects(CallbackInfo ci) {
+        if (Config.data.enabled && Config.data.effects) ci.cancel();
+    }
+
     @Inject(method = "renderCrosshair", at = @At("HEAD"), cancellable = true)
     private void pvp$hide(DrawContext c, RenderTickCounter t, CallbackInfo ci) {
         if (Config.data.enabled && Config.data.cross) ci.cancel();

@@ -17,8 +17,8 @@ import java.util.function.IntConsumer;
 public class MenuScreen extends Screen {
     private record Mod(String name, int cat, Item icon, BooleanSupplier on, Runnable flip) {}
     private record Hit(int x, int y, int w, int h, Runnable click, IntConsumer drag) {}
-    private static final String[] TABS = {"Wszystko", "PvP", "Ekran", "FPS", "Motywy", "Czcionki", "Kolor HUD", "Kolory", "ViewModel", "Celownik", "Serwer", "Sprzęt", "Ustawienia", "CPU", "Dodatki"};
-    private static final int W = 480, H = 268;
+    private static final String[] TABS = {"Mody", "PvP", "Ekran", "FPS", "Motywy", "Czcionki", "Kolor HUD", "Kolory", "ViewModel", "Celownik", "Serwer", "Sprzęt", "Ustawienia", "CPU", "Dodatki", "Changelog"};
+    private static final int W = 520, H = 300;
     private static int tab;
     private static String page = "";
     private final List<Mod> mods = new ArrayList<>();
@@ -39,6 +39,7 @@ public class MenuScreen extends Screen {
         mods.add(new Mod("Bez błysków", 3, Items.LIGHTNING_ROD, () -> o.getHideLightningFlashes().getValue(), () -> o.getHideLightningFlashes().setValue(!o.getHideLightningFlashes().getValue())));
         mods.add(new Mod("Bez ciemności", 2, Items.SCULK_SHRIEKER, () -> o.getDarknessEffectScale().getValue() == 0, () -> o.getDarknessEffectScale().setValue(o.getDarknessEffectScale().getValue() == 0 ? 1.0 : 0.0)));
         mods.add(new Mod("Bez rozmycia menu", 3, Items.GLASS_PANE, () -> o.getMenuBackgroundBlurriness().getValue() == 0, () -> o.getMenuBackgroundBlurriness().setValue(o.getMenuBackgroundBlurriness().getValue() == 0 ? 5 : 0)));
+        mods.add(new Mod("Auto FPS", 3, Items.RECOVERY_COMPASS, () -> d.autoFps, () -> d.autoFps = !d.autoFps));
         mods.add(new Mod("Dalecy gracze", 10, Items.PLAYER_HEAD, () -> d.srvPlayers, () -> d.srvPlayers = !d.srvPlayers));
         mods.add(new Mod("Mniej stojaków", 10, Items.ARMOR_STAND, () -> d.srvStands, () -> d.srvStands = !d.srvStands));
         mods.add(new Mod("Mniej ramek", 10, Items.ITEM_FRAME, () -> d.srvFrames, () -> d.srvFrames = !d.srvFrames));
@@ -59,7 +60,6 @@ public class MenuScreen extends Screen {
         mods.add(new Mod("Muzyka", 2, Items.MUSIC_DISC_CAT, () -> d.music, () -> d.music = !d.music));
         mods.add(new Mod("Licznik CPS", 1, Items.WOODEN_SWORD, () -> d.cps, () -> d.cps = !d.cps));
         mods.add(new Mod("Licznik totemów", 1, Items.TOTEM_OF_UNDYING, () -> d.totems, () -> d.totems = !d.totems));
-        mods.add(new Mod("Auto Kucanie", 1, Items.LEATHER_LEGGINGS, () -> o.getSneakToggled().getValue(), () -> o.getSneakToggled().setValue(!o.getSneakToggled().getValue())));
         mods.add(new Mod("Maks. jasność", 2, Items.GLOWSTONE, () -> o.getGamma().getValue() >= 1.0, () -> o.getGamma().setValue(o.getGamma().getValue() >= 1.0 ? 0.5 : 1.0)));
         mods.add(new Mod("Czas efektów", 1, Items.POTION, () -> d.effects, () -> d.effects = !d.effects));
         mods.add(new Mod("Podgląd shulkera", 1, Items.SHULKER_BOX, () -> d.shulker, () -> d.shulker = !d.shulker));
@@ -129,6 +129,7 @@ public class MenuScreen extends Screen {
             java.util.Map.entry("Dalekie pociski", "Nie rysuje strzał dalej niż 24 kratki"),
             java.util.Map.entry("Czas efektów", "Odliczanie czasu na ikonach mikstur"),
             java.util.Map.entry("Podgląd shulkera", "Najedź na shulkera, żeby zobaczyć zawartość"),
+            java.util.Map.entry("Auto FPS", "Sam pilnuje, żeby gra nie zwalniała"),
             java.util.Map.entry("Pajęczyny", "Kolorowy obrys pajęczyn"),
             java.util.Map.entry("Mały Ogień", "Mniejszy ogień na ekranie, gdy się palisz"),
             java.util.Map.entry("Bez wybuchów", "Ukrywa cząsteczki wybuchów"),
@@ -234,29 +235,30 @@ public class MenuScreen extends Screen {
         round(x + 90, y + 5, 248, 16, 0xFF262630);
         c.drawTextWithShadow(textRenderer, search.isEmpty() ? Lang.t("Szukaj...") : search + "_", x + 97, y + 9, search.isEmpty() ? 0xFF808090 : 0xFFFFFFFF);
         button(d.enabled ? "ON" : "OFF", x + W - 48, y + 5, 40, d.enabled, () -> d.enabled = !d.enabled);
-        c.fill(x + 3, y + 25, x + 81, y + H - 3, 0x30000000);
-        int[][] groups = {{0, 1, 2, 10}, {3, 11, 14}, {4, 5, 6, 7, 8, 9}, {12}};
-        String[] titles = {"MOJE MODY", "TURBO FPS", "MÓJ STYL", "CENTRUM"};
-        int row = y + 26;
+        c.fill(x + 3, y + 25, x + 108, y + H - 3, 0x30000000);
+        int[][] groups = {{0, 1, 2, 10}, {3, 11, 14}, {4, 5, 6, 7, 8, 9}, {12, 15}};
+        String[] titles = {"OPCJE MODÓW", "OPTYMALIZACJA", "STYL GRY", "POZOSTAŁE"};
+        int row = y + 27;
         for (int g = 0; g < groups.length; g++) {
             c.drawTextWithShadow(textRenderer, Lang.t(titles[g]), x + 7, row + 2, a);
-            row += 11;
+            row += 12;
             for (int t : groups[g]) {
                 int ry = row;
                 boolean sel = tab == t;
-                if (sel || over(x + 4, ry, 76, 13)) round(x + 4, ry, 76, 13, sel ? a & 0xFFFFFF | 0x60000000 : 0xFF2A2A34);
-                if (sel) c.fill(x + 4, ry + 2, x + 6, ry + 11, a);
-                c.drawTextWithShadow(textRenderer, Lang.t(TABS[t]), x + 10, ry + 3, sel ? 0xFFFFFFFF : 0xFFB8B8C8);
-                hits.add(new Hit(x + 4, ry, 76, 13, () -> { tab = t; page = ""; scroll = 0; }, null));
-                row += 13;
+                if (sel || over(x + 6, ry, 100, 13)) round(x + 6, ry, 100, 13, sel ? a & 0xFFFFFF | 0x60000000 : 0xFF2A2A34);
+                if (sel) c.fill(x + 6, ry + 2, x + 8, ry + 11, a);
+                c.drawTextWithShadow(textRenderer, Lang.t(TABS[t]), x + 14, ry + 3, sel ? 0xFFFFFFFF : 0xFFB8B8C8);
+                hits.add(new Hit(x + 6, ry, 100, 13, () -> { tab = t; page = ""; scroll = 0; }, null));
+                row += 14;
             }
+            row += 4;
         }
         int fixed = hits.size();
         int top = y + 30 - scroll;
         bottom = top;
-        c.enableScissor(x + 82, y + 26, x + W, y + H - 4);
+        c.enableScissor(x + 110, y + 26, x + W, y + H - 4);
         int real = x;
-        x += 82;
+        x += 114;
         if (!(cardTab() && page.isEmpty())) x += 44;
         if (cardTab() && page.isEmpty()) cards(top - 2);
         else if (cardTab()) {
@@ -312,6 +314,12 @@ public class MenuScreen extends Screen {
                 String[] looks = {"Ciemny", "Kolor motywu", "Szklany"};
                 for (int i = 0; i < 3; i++) { int n = i; button(looks[i], x + 8 + i * 99, top + 142, 95, d.musicStyle == i, () -> d.musicStyle = n); }
                 button("Przesuń i zmień rozmiar", x + 60, top + 164, 190, false, () -> { d.music = true; client.setScreen(new HudEditScreen(2)); });
+            } else if (page.equals("Auto FPS")) {
+                c.drawCenteredTextWithShadow(textRenderer, "Gdy FPS spada, mod zmniejsza zasięg widzenia,", x + 155, top + 22, 0xFF9090A0);
+                c.drawCenteredTextWithShadow(textRenderer, "a gdy FPS wraca, przywraca go z powrotem", x + 155, top + 34, 0xFF9090A0);
+                sw("Auto FPS", top + 50, d.autoFps, () -> d.autoFps = !d.autoFps);
+                slider("Chcę mieć co najmniej FPS", top + 74, d.autoTarget, 30, 240, v -> d.autoTarget = v);
+                c.drawCenteredTextWithShadow(textRenderer, "Teraz: " + client.getCurrentFps() + " FPS, zasięg " + client.options.getViewDistance().getValue(), x + 155, top + 106, a);
             } else if (page.equals("Motion Blur")) {
                 c.drawCenteredTextWithShadow(textRenderer, Lang.t("Smuga za obrazem przy ruchu"), x + 155, top + 22, 0xFF9090A0);
                 button(d.blur ? "WŁĄCZONE" : "WYŁĄCZONE", x + 80, top + 36, 150, d.blur, () -> d.blur = !d.blur);
@@ -433,6 +441,25 @@ public class MenuScreen extends Screen {
                 d.rounded = true; d.sound = true; d.anim = true; d.dim = false; d.menuAlpha = 100;
                 d.hudShadow = true; d.hudBg = false; d.hudRight = false; d.hudScale = 100;
             });
+        } else if (tab == 15) {
+            String[][] log = {
+                    {"NOWE", "Czas efektów można przesuwać i skalować", "Auto FPS", "Nowy boczny panel i Changelog"},
+                    {"4", "Podgląd shulkera i czas efektów", "Kategorie po lewej stronie"},
+                    {"3", "Widżet muzyki i skala interfejsu", "Ustawienia, motywy i czcionki"},
+                    {"2", "Armor HUD, hitboxy, celownik", "Motion Blur i obrys bloku"},
+                    {"1", "Start: pajęczyny, cząsteczki, HUD"}};
+            int by = top;
+            for (String[] e : log) {
+                int h = 8 + (e.length - 1) * 12 + 14;
+                round(x + 8, by, 294, h, 0xFF22222C);
+                String badge = e[0].equals("NOWE") ? "NOWE" : "Aktualizacja " + e[0];
+                round(x + 14, by + 5, textRenderer.getWidth(badge) + 10, 13, e[0].equals("NOWE") ? a : 0xFF44444F);
+                c.drawTextWithShadow(textRenderer, badge, x + 19, by + 8, 0xFFFFFFFF);
+                for (int i = 1; i < e.length; i++)
+                    c.drawTextWithShadow(textRenderer, "• " + e[i], x + 16, by + 10 + i * 12, 0xFFD0D0DC);
+                by += h + 6;
+                bottom = Math.max(bottom, by);
+            }
         } else if (tab == 14) {
             c.drawCenteredTextWithShadow(textRenderer, "Osobne mody innych autorów, instaluje się je obok", x + 155, top, 0xFF9090A0);
             String[][] extra = {
@@ -508,7 +535,7 @@ public class MenuScreen extends Screen {
     }
 
     private static final java.util.Map<String, String> GAIN = java.util.Map.ofEntries(
-            java.util.Map.entry("FPS Boost", "DUŻY"), java.util.Map.entry("Dalekie skrzynie", "DUŻY przy wielu skrzyniach"),
+            java.util.Map.entry("FPS Boost", "DUŻY"), java.util.Map.entry("Auto FPS", "DUŻY, gdy FPS spada"), java.util.Map.entry("Dalekie skrzynie", "DUŻY przy wielu skrzyniach"),
             java.util.Map.entry("Bez kulek XP", "MAŁY, więcej przy farmach"), java.util.Map.entry("Bez spadających", "MAŁY, więcej przy dużych zawałach"),
             java.util.Map.entry("Mniej obrazów", "MAŁY"), java.util.Map.entry("Dalekie cząstki", "ŚREDNI, duży w walkach"),
             java.util.Map.entry("Dalekie pociski", "MAŁY"), java.util.Map.entry("Mało chunków", "DUŻY"),
@@ -581,6 +608,7 @@ public class MenuScreen extends Screen {
 
     private void open(String name) {
         if (name.equals("Skala interfejsu")) { client.setScreen(new ScaleScreen()); return; }
+        if (name.equals("Czas efektów")) { Config.data.effects = true; client.setScreen(new HudEditScreen(5)); return; }
         if (name.equals("Licznik CPS")) { Config.data.cps = true; client.setScreen(new HudEditScreen(3)); return; }
         if (name.equals("Licznik totemów")) { Config.data.totems = true; client.setScreen(new HudEditScreen(4)); return; }
         if (name.equals("Klawisze WASD")) { Config.data.keys = true; client.setScreen(new MoveScreen(false)); }

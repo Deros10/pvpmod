@@ -7,7 +7,7 @@ import net.minecraft.client.gui.DrawContext;
 public class Elements {
     public static boolean on(int i) {
         var d = Config.data;
-        return i == 0 ? d.clock : i == 1 ? d.day : i == 2 ? d.music : i == 3 ? d.cps : i == 4 && d.totems;
+        return i == 0 ? d.clock : i == 1 ? d.day : i == 2 ? d.music : i == 3 ? d.cps : i == 4 ? d.totems : d.effects;
     }
 
     public static String text(MinecraftClient mc, int i) {
@@ -49,12 +49,13 @@ public class Elements {
     }
 
     private static int width(MinecraftClient mc, int i) {
+        if (i == 5) return Math.max(1, EffectTimer.count(mc)) * 25;
         int w = 0;
         for (String l : lines(mc, i)) w = Math.max(w, mc.textRenderer.getWidth(l));
         return w + (i == 2 ? 36 : 12);
     }
 
-    private static int height(MinecraftClient mc, int i) { return i == 2 ? 30 : i == 5 ? lines(mc, i).length * 11 + 6 : 17; }
+    private static int height(MinecraftClient mc, int i) { return i == 2 ? 30 : i == 5 ? 24 : 17; }
 
     // zwraca {x, y, szerokość, wysokość}
     public static int[] box(DrawContext c, MinecraftClient mc, int i) {
@@ -76,6 +77,11 @@ public class Elements {
         m.translate(b[0], b[1], 0);
         m.scale(s, s, 1);
         var d = Config.data;
+        if (i == 5) {
+            EffectTimer.draw(c, mc, !d.noBg[i], !d.noShadow[i]);
+            m.pop();
+            return;
+        }
         int w = width(mc, i), h = height(mc, i);
         int bg = i != 2 || d.musicStyle == 0 ? 0xC0101016 : d.musicStyle == 1 ? Config.accent() & 0xFFFFFF | 0xB0000000 : 0x30000000;
         if (!d.noBg[i]) {

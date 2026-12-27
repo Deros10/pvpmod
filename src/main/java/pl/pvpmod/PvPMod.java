@@ -80,7 +80,6 @@ public class PvPMod implements ClientModInitializer {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (!Config.data.enabled || mc.player == null || mc.options.hudHidden) return;
         int y = 2;
-        EffectTimer.draw(ctx, mc);
         if (Config.data.cross && mc.options.getPerspective().isFirstPerson()) crosshair(ctx);
         int n = Config.PALETTE[Config.data.nameColor], v = Config.PALETTE[Config.data.valueColor];
         float hs = Config.data.hudScale / 100f;

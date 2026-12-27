@@ -17,6 +17,8 @@ public class Config {
         public boolean cpuParticles = false, cpuArrows = false;
         public boolean[] noBg = new boolean[6], noShadow = new boolean[6];
         public int zoomPower = 4, zoomSpeed = 14, zoomStep = 1, keysScale = 100;
+        public boolean autoFps = false;
+        public int autoTarget = 60, autoBase = 0;
         public boolean zoomToggle = false, zoomHand = true, effects = false, shulker = true;
         public int[] ex = {-1, -1, -1, -1, -1, -1}, ey = {-1, -1, -1, -1, -1, -1}, esize = {100, 100, 100, 100, 100, 100};
         public int titleScale = 100, actionScale = 100, bossScale = 100;

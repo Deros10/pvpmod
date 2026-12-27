@@ -13,6 +13,6 @@ import pl.pvpmod.Scale;
 public class ScreenScaleMixin {
     @Inject(method = "setScreen", at = @At("HEAD"))
     private void pvp$scale(Screen screen, CallbackInfo ci) {
-        if (Config.data.guiSplit) Scale.apply(screen);
+        Scale.apply(screen);
     }
 }
