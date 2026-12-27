@@ -68,22 +68,24 @@ public class Elements {
         var d = Config.data;
         int w = width(mc, i), h = height(mc, i);
         int bg = i != 2 || d.musicStyle == 0 ? 0xC0101016 : d.musicStyle == 1 ? Config.accent() & 0xFFFFFF | 0xB0000000 : 0x30000000;
-        c.fill(1, 0, w - 1, h, bg);
-        c.fill(0, 1, 1, h - 1, bg);
-        c.fill(w - 1, 1, w, h - 1, bg);
+        if (!d.noBg[i]) {
+            c.fill(1, 0, w - 1, h, bg);
+            c.fill(0, 1, 1, h - 1, bg);
+            c.fill(w - 1, 1, w, h - 1, bg);
+        }
+        boolean sh = !d.noShadow[i];
         String[] l = lines(mc, i);
         if (i == 2) {
-            c.fill(4, 4, 26, 26, 0xFF1DB954);
+            if (!d.noBg[i]) c.fill(4, 4, 26, 26, 0x50FFFFFF);
             for (int k = 0; k < 4; k++) {
                 int bar = d.musicBars && !Music.song.isEmpty()
                         ? 4 + (int) (Math.abs(Math.sin(System.currentTimeMillis() / (170.0 + k * 45) + k)) * 12) : 6;
                 c.fill(7 + k * 5, 23 - bar, 10 + k * 5, 23, 0xFFFFFFFF);
             }
-            c.drawTextWithShadow(mc.textRenderer, l[0], 31, l.length > 1 ? 6 : 11, 0xFFFFFFFF);
-            if (l.length > 1) c.drawTextWithShadow(mc.textRenderer, l[1], 31, 17, 0xFFB8B8C8);
+            c.drawText(mc.textRenderer, l[0], 31, l.length > 1 ? 6 : 11, 0xFFFFFFFF, sh);
+            if (l.length > 1) c.drawText(mc.textRenderer, l[1], 31, 17, 0xFFB8B8C8, sh);
         } else {
-            c.fill(0, 1, 2, h - 1, Config.accent());
-            c.drawTextWithShadow(mc.textRenderer, l[0], 7, 5, 0xFFFFFFFF);
+            c.drawText(mc.textRenderer, l[0], 6, 5, 0xFFFFFFFF, sh);
         }
         m.pop();
     }

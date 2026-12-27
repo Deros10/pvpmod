@@ -27,8 +27,7 @@ public class CullMixin {
                 || d.srvFrames && e instanceof ItemFrameEntity && dist > 12 * 12
                 || d.srvItems && e instanceof ItemEntity && dist > 12 * 12)
             cir.setReturnValue(false);
-        if (d.srvOrbs && e instanceof net.minecraft.entity.ExperienceOrbEntity
-                || d.srvFalling && e instanceof net.minecraft.entity.FallingBlockEntity
+        if (d.cpuArrows && e instanceof net.minecraft.entity.projectile.ProjectileEntity && dist > 24 * 24
                 || d.srvPaintings && e instanceof net.minecraft.entity.decoration.painting.PaintingEntity && dist > 12 * 12)
             cir.setReturnValue(false);
     }

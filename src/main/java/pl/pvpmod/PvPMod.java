@@ -35,7 +35,10 @@ public class PvPMod implements ClientModInitializer {
         KeyBinding web = key("web", GLFW.GLFW_KEY_UNKNOWN);
         KeyBinding particles = key("particles", GLFW.GLFW_KEY_UNKNOWN);
 
+        Zoom.key = key("zoom", GLFW.GLFW_KEY_C);
+
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            Zoom.tick(mc);
             while (menu.wasPressed()) mc.setScreen(new MenuScreen());
             while (web.wasPressed()) { Config.data.web = !Config.data.web; Config.save(); }
             while (particles.wasPressed()) { Config.data.noParticles = !Config.data.noParticles; Config.save(); }
@@ -79,6 +82,7 @@ public class PvPMod implements ClientModInitializer {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (!Config.data.enabled || mc.player == null || mc.options.hudHidden) return;
         int y = 2;
+        Zoom.hud(ctx, mc);
         if (Config.data.cross && mc.options.getPerspective().isFirstPerson()) crosshair(ctx);
         int n = Config.PALETTE[Config.data.nameColor], v = Config.PALETTE[Config.data.valueColor];
         float hs = Config.data.hudScale / 100f;
@@ -223,7 +227,7 @@ public class PvPMod implements ClientModInitializer {
     }
 
     private static void cell(DrawContext ctx, MinecraftClient mc, String t, KeyBinding k, int x, int y) {
-        ctx.fill(x, y, x + 18, y + 18, k.isPressed() ? Config.accent() : 0x90000000);
+        ctx.fill(x, y, x + 18, y + 18, k.isPressed() ? 0x90FFFFFF : 0x90000000);
         ctx.drawTextWithShadow(mc.textRenderer, t, x + 6, y + 5, 0xFFFFFFFF);
     }
 }

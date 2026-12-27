@@ -63,8 +63,9 @@ public class MenuScreen extends Screen {
         mods.add(new Mod("Maks. jasność", 2, Items.GLOWSTONE, () -> o.getGamma().getValue() >= 1.0, () -> o.getGamma().setValue(o.getGamma().getValue() >= 1.0 ? 0.5 : 1.0)));
         mods.add(new Mod("Napisy dźwięków", 2, Items.NOTE_BLOCK, () -> o.getShowSubtitles().getValue(), () -> o.getShowSubtitles().setValue(!o.getShowSubtitles().getValue())));
         mods.add(new Mod("Dalekie skrzynie", 13, Items.CHEST, () -> d.cpuChests, () -> d.cpuChests = !d.cpuChests));
-        mods.add(new Mod("Bez kulek XP", 13, Items.EXPERIENCE_BOTTLE, () -> d.srvOrbs, () -> d.srvOrbs = !d.srvOrbs));
-        mods.add(new Mod("Bez spadających", 13, Items.SAND, () -> d.srvFalling, () -> d.srvFalling = !d.srvFalling));
+        mods.add(new Mod("Dalekie cząstki", 13, Items.FIREWORK_STAR, () -> d.cpuParticles, () -> d.cpuParticles = !d.cpuParticles));
+        mods.add(new Mod("Dalekie pociski", 13, Items.ARROW, () -> d.cpuArrows, () -> d.cpuArrows = !d.cpuArrows));
+        mods.add(new Mod("Zoom", 1, Items.SPYGLASS, () -> d.zoom, () -> d.zoom = !d.zoom));
         mods.add(new Mod("Mniej obrazów", 10, Items.PAINTING, () -> d.srvPaintings, () -> d.srvPaintings = !d.srvPaintings));
         mods.add(new Mod("Motion Blur", 2, Items.FEATHER, () -> d.blur, () -> d.blur = !d.blur));
         mods.add(new Mod("Armor HUD", 1, Items.DIAMOND_CHESTPLATE, () -> d.armor, () -> d.armor = !d.armor));
@@ -126,6 +127,9 @@ public class MenuScreen extends Screen {
             java.util.Map.entry("Bez kulek XP", "Nie rysuje kulek doświadczenia"),
             java.util.Map.entry("Bez spadających", "Nie rysuje spadającego piasku i żwiru"),
             java.util.Map.entry("Mniej obrazów", "Ukrywa obrazy dalej niż 12 kratek"),
+            java.util.Map.entry("Zoom", "Przybliżenie jak luneta, pod klawiszem C"),
+            java.util.Map.entry("Dalekie cząstki", "Nie tworzy cząsteczek dalej niż 16 kratek"),
+            java.util.Map.entry("Dalekie pociski", "Nie rysuje strzał dalej niż 24 kratki"),
             java.util.Map.entry("Pajęczyny", "Kolorowy obrys pajęczyn"),
             java.util.Map.entry("Mały Ogień", "Mniejszy ogień na ekranie, gdy się palisz"),
             java.util.Map.entry("Bez wybuchów", "Ukrywa cząsteczki wybuchów"),
@@ -283,6 +287,9 @@ public class MenuScreen extends Screen {
                 Elements.draw(c, client, 2);
                 ms.pop();
                 d.music = was;
+                slider("Wielkość %", top + 188, d.esize[2], 40, 250, v -> d.esize[2] = v);
+                sw("Tło widżetu", top + 216, !d.noBg[2], () -> d.noBg[2] = !d.noBg[2]);
+                sw("Cień tekstu", top + 236, !d.noShadow[2], () -> d.noShadow[2] = !d.noShadow[2]);
                 button("<< Wstecz", x + 8, top + 58, 95, false, () -> Music.key(177));
                 button("Play / Pauza", x + 107, top + 58, 95, false, () -> Music.key(179));
                 button("Dalej >>", x + 206, top + 58, 95, false, () -> Music.key(176));
@@ -292,6 +299,15 @@ public class MenuScreen extends Screen {
                 String[] looks = {"Ciemny", "Kolor motywu", "Szklany"};
                 for (int i = 0; i < 3; i++) { int n = i; button(looks[i], x + 8 + i * 99, top + 142, 95, d.musicStyle == i, () -> d.musicStyle = n); }
                 button("Przesuń i zmień rozmiar", x + 60, top + 164, 190, false, () -> { d.music = true; client.setScreen(new HudEditScreen(2)); });
+            } else if (page.equals("Zoom")) {
+                c.drawCenteredTextWithShadow(textRenderer, Lang.t("Przytrzymaj: ") + Zoom.key.getBoundKeyLocalizedText().getString(), x + 155, top + 20, 0xFF9090A0);
+                slider("Przybliżenie x", top + 34, d.zoomPower, 2, 10, v -> d.zoomPower = v);
+                sw("Włączony", top + 62, d.zoom, () -> d.zoom = !d.zoom);
+                sw("Płynny zoom", top + 82, d.zoomSmooth, () -> d.zoomSmooth = !d.zoomSmooth);
+                sw("Kinowa kamera", top + 102, d.zoomCinema, () -> d.zoomCinema = !d.zoomCinema);
+                sw("Kółko myszy zmienia zoom", top + 122, d.zoomScroll, () -> d.zoomScroll = !d.zoomScroll);
+                sw("Ciemna ramka", top + 142, d.zoomFrame, () -> d.zoomFrame = !d.zoomFrame);
+                sw("Pokaż przybliżenie", top + 162, d.zoomText, () -> d.zoomText = !d.zoomText);
             } else if (page.equals("Motion Blur")) {
                 c.drawCenteredTextWithShadow(textRenderer, Lang.t("Smuga za obrazem przy ruchu"), x + 155, top + 22, 0xFF9090A0);
                 button(d.blur ? "WŁĄCZONE" : "WYŁĄCZONE", x + 80, top + 36, 150, d.blur, () -> d.blur = !d.blur);
@@ -474,7 +490,8 @@ public class MenuScreen extends Screen {
     private static final java.util.Map<String, String> GAIN = java.util.Map.ofEntries(
             java.util.Map.entry("FPS Boost", "DUŻY"), java.util.Map.entry("Dalekie skrzynie", "DUŻY przy wielu skrzyniach"),
             java.util.Map.entry("Bez kulek XP", "MAŁY, więcej przy farmach"), java.util.Map.entry("Bez spadających", "MAŁY, więcej przy dużych zawałach"),
-            java.util.Map.entry("Mniej obrazów", "MAŁY"), java.util.Map.entry("Mało chunków", "DUŻY"),
+            java.util.Map.entry("Mniej obrazów", "MAŁY"), java.util.Map.entry("Dalekie cząstki", "ŚREDNI, duży w walkach"),
+            java.util.Map.entry("Dalekie pociski", "MAŁY"), java.util.Map.entry("Mało chunków", "DUŻY"),
             java.util.Map.entry("Dalecy gracze", "DUŻY na zatłoczonym spawnie"),
             java.util.Map.entry("Bez cząstek", "ŚREDNI, duży przy wybuchach"), java.util.Map.entry("Szybka grafika", "ŚREDNI"),
             java.util.Map.entry("Bliskie moby", "ŚREDNI przy wielu mobach"), java.util.Map.entry("Mniej stojaków", "ŚREDNI przy wielu hologramach"),
@@ -527,7 +544,7 @@ public class MenuScreen extends Screen {
             int cx = x + 5 + i % 4 * 99, cy = top + i / 4 * 76;
             i++;
             boolean on = m.on.getAsBoolean();
-            boolean options = java.util.List.of("Skala interfejsu", "Muzyka", "Licznik CPS", "Licznik totemów").contains(m.name) || m.name.equals("Mniejszy Totem") || m.name.equals("Obrys bloku") || m.name.equals("Motion Blur") || m.name.equals("Mały Ogień") || m.name.equals("Armor HUD") || m.name.equals("Hitboxy") || m.name.equals("Klawisze WASD");
+            boolean options = java.util.List.of("Zoom", "Skala interfejsu", "Muzyka", "Licznik CPS", "Licznik totemów").contains(m.name) || m.name.equals("Mniejszy Totem") || m.name.equals("Obrys bloku") || m.name.equals("Motion Blur") || m.name.equals("Mały Ogień") || m.name.equals("Armor HUD") || m.name.equals("Hitboxy") || m.name.equals("Klawisze WASD");
             round(cx, cy, 96, 72, on ? Config.accent() : 0xFF44444F);
             round(cx + 1, cy + 1, 94, 70, over(cx, cy, 96, 72) ? 0xFF2A2A34 : 0xFF1E1E26);
             c.drawItem(new ItemStack(m.icon), cx + 40, cy + 10);
