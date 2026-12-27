@@ -18,7 +18,7 @@ public class MotionBlur {
     public static void render() {
         var d = Config.data;
         var mc = MinecraftClient.getInstance();
-        if (!d.enabled || !d.blur || mc.player == null || mc.currentScreen != null && !(mc.currentScreen instanceof MenuScreen)) { ready = false; return; }
+        if (!d.enabled || !d.blur || mc.player == null || mc.currentScreen != null) { ready = false; return; }
         var main = mc.getFramebuffer();
         int w = main.textureWidth, h = main.textureHeight;
         if (last == null || last.textureWidth != w || last.textureHeight != h) {
@@ -31,18 +31,24 @@ public class MotionBlur {
         pitch = mc.player.getPitch();
         main.beginWrite(false);
         if (ready && (!d.blurMove || moved)) {
-            float sw = mc.getWindow().getScaledWidth(), sh = mc.getWindow().getScaledHeight(), a = d.blurPower / 100f;
+            float a = d.blurPower / 100f;
+            // rogi ekranu przeliczone na aktualną kamerę
+            var inv = new org.joml.Matrix4f(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix()).invert();
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
             RenderSystem.disableDepthTest();
+            RenderSystem.disableCull();
+            RenderSystem.colorMask(true, true, true, false);
             RenderSystem.setShader(ShaderProgramKeys.POSITION_TEX_COLOR);
             RenderSystem.setShaderTexture(0, last.getColorAttachment());
             var b = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE_COLOR);
-            b.vertex(0, 0, 0).texture(0, 1).color(1f, 1f, 1f, a);
-            b.vertex(0, sh, 0).texture(0, 0).color(1f, 1f, 1f, a);
-            b.vertex(sw, sh, 0).texture(1, 0).color(1f, 1f, 1f, a);
-            b.vertex(sw, 0, 0).texture(1, 1).color(1f, 1f, 1f, a);
+            for (int[] q : new int[][]{{-1, -1}, {1, -1}, {1, 1}, {-1, 1}}) {
+                var v = inv.transformProject(new org.joml.Vector3f(q[0], q[1], 0));
+                b.vertex(v.x, v.y, v.z).texture((q[0] + 1) / 2f, (q[1] + 1) / 2f).color(1f, 1f, 1f, a);
+            }
             BufferRenderer.drawWithGlobalProgram(b.end());
+            RenderSystem.colorMask(true, true, true, true);
+            RenderSystem.enableCull();
             RenderSystem.enableDepthTest();
             RenderSystem.disableBlend();
         }

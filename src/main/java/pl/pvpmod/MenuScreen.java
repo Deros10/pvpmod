@@ -17,8 +17,8 @@ import java.util.function.IntConsumer;
 public class MenuScreen extends Screen {
     private record Mod(String name, int cat, Item icon, BooleanSupplier on, Runnable flip) {}
     private record Hit(int x, int y, int w, int h, Runnable click, IntConsumer drag) {}
-    private static final String[] TABS = {"Wszystko", "PvP", "Ekran", "FPS", "Motywy", "Czcionki", "Kolor HUD", "Kolory", "ViewModel", "Celownik"};
-    private static final int W = 310, H = 254;
+    private static final String[] TABS = {"Wszystko", "PvP", "Ekran", "FPS", "Motywy", "Czcionki", "Kolor HUD", "Kolory", "ViewModel", "Celownik", "Serwer"};
+    private static final int W = 400, H = 254;
     private static int tab;
     private static String page = "";
     private final List<Mod> mods = new ArrayList<>();
@@ -33,6 +33,10 @@ public class MenuScreen extends Screen {
         var d = Config.data;
         var mc = net.minecraft.client.MinecraftClient.getInstance();
         var o = mc.options;
+        mods.add(new Mod("Dalecy gracze", 10, Items.PLAYER_HEAD, () -> d.srvPlayers, () -> d.srvPlayers = !d.srvPlayers));
+        mods.add(new Mod("Mniej stojaków", 10, Items.ARMOR_STAND, () -> d.srvStands, () -> d.srvStands = !d.srvStands));
+        mods.add(new Mod("Mniej ramek", 10, Items.ITEM_FRAME, () -> d.srvFrames, () -> d.srvFrames = !d.srvFrames));
+        mods.add(new Mod("Mniej itemów", 10, Items.EMERALD, () -> d.srvItems, () -> d.srvItems = !d.srvItems));
         mods.add(new Mod("Mniejszy Totem", 1, Items.TOTEM_OF_UNDYING, () -> d.totem, () -> d.totem = !d.totem));
         mods.add(new Mod("Obrys bloku", 2, Items.GLASS, () -> d.overlay, () -> d.overlay = !d.overlay));
         mods.add(new Mod("Szybka grafika", 3, Items.OAK_LEAVES, () -> o.getGraphicsMode().getValue() == net.minecraft.client.option.GraphicsMode.FAST, () -> {
@@ -83,6 +87,10 @@ public class MenuScreen extends Screen {
             java.util.Map.entry("Mało chunków", "Zasięg widzenia 6, duży zysk FPS"),
             java.util.Map.entry("Bliskie moby", "Dalekie moby nie są rysowane"),
             java.util.Map.entry("Bez zniekształceń", "Bez falowania ekranu od nudności i portalu"),
+            java.util.Map.entry("Dalecy gracze", "Nie rysuje graczy dalej niż 32 kratki"),
+            java.util.Map.entry("Mniej stojaków", "Ukrywa stojaki (hologramy) dalej niż 12 kratek"),
+            java.util.Map.entry("Mniej ramek", "Ukrywa ramki dalej niż 12 kratek"),
+            java.util.Map.entry("Mniej itemów", "Ukrywa leżące przedmioty dalej niż 12 kratek"),
             java.util.Map.entry("Pajęczyny", "Kolorowy obrys pajęczyn"),
             java.util.Map.entry("Mały Ogień", "Mniejszy ogień na ekranie, gdy się palisz"),
             java.util.Map.entry("Bez wybuchów", "Ukrywa cząsteczki wybuchów"),
@@ -108,9 +116,11 @@ public class MenuScreen extends Screen {
     private boolean over(int bx, int by, int w, int h) { return mx >= bx && mx < bx + w && my >= by && my < by + h; }
 
     private void round(int bx, int by, int w, int h, int color) {
-        c.fill(bx + 2, by, bx + w - 2, by + h, color);
-        c.fill(bx, by + 2, bx + 2, by + h - 2, color);
-        c.fill(bx + w - 2, by + 2, bx + w, by + h - 2, color);
+        c.fill(bx + 3, by, bx + w - 3, by + h, color);
+        c.fill(bx + 1, by + 1, bx + 3, by + h - 1, color);
+        c.fill(bx + w - 3, by + 1, bx + w - 1, by + h - 1, color);
+        c.fill(bx, by + 3, bx + 1, by + h - 3, color);
+        c.fill(bx + w - 1, by + 3, bx + w, by + h - 3, color);
     }
 
     private void button(Text t, int bx, int by, int w, boolean active, Runnable click) {
@@ -159,21 +169,25 @@ public class MenuScreen extends Screen {
         hits.clear();
         round(x - 1, y - 1, W + 2, H + 2, a);
         round(x, y, W, H, 0xFF16161C);
-        c.drawTextWithShadow(textRenderer, "PvP", x + 9, y + 9, 0xFFFFFFFF);
-        c.drawTextWithShadow(textRenderer, "Mod", x + 9 + textRenderer.getWidth("PvP"), y + 9, a);
-        round(x + 72, y + 5, 160, 16, 0xFF262630);
-        c.drawTextWithShadow(textRenderer, search.isEmpty() ? "Szukaj..." : search + "_", x + 79, y + 9, search.isEmpty() ? 0xFF808090 : 0xFFFFFFFF);
-        button(d.enabled ? "ON" : "OFF", x + 262, y + 5, 40, d.enabled, () -> d.enabled = !d.enabled);
+        c.drawTexture(net.minecraft.client.render.RenderLayer::getGuiTextured, net.minecraft.util.Identifier.of("pvpmod", "icon.png"),
+                x + 6, y + 4, 0, 0, 18, 18, 18, 18);
+        c.drawTextWithShadow(textRenderer, "PvP", x + 28, y + 9, 0xFFFFFFFF);
+        c.drawTextWithShadow(textRenderer, "Mod", x + 28 + textRenderer.getWidth("PvP"), y + 9, a);
+        round(x + 90, y + 5, 248, 16, 0xFF262630);
+        c.drawTextWithShadow(textRenderer, search.isEmpty() ? "Szukaj..." : search + "_", x + 97, y + 9, search.isEmpty() ? 0xFF808090 : 0xFFFFFFFF);
+        button(d.enabled ? "ON" : "OFF", x + W - 48, y + 5, 40, d.enabled, () -> d.enabled = !d.enabled);
         for (int i = 0; i < TABS.length; i++) {
             int t = i;
-            button(TABS[i], x + 5 + i % 5 * 61, y + 26 + i / 5 * 18, 57, tab == i, () -> { tab = t; page = ""; scroll = 0; });
+            button(TABS[i], x + 5 + i % 6 * 65, y + 26 + i / 6 * 18, 62, tab == i, () -> { tab = t; page = ""; scroll = 0; });
         }
         int fixed = hits.size();
         int top = y + 68 - scroll;
         bottom = top;
         c.enableScissor(x, y + 64, x + W, y + H - 4);
-        if (tab < 4 && page.isEmpty()) cards(top - 2);
-        else if (tab < 4) {
+        int real = x;
+        if (!(cardTab() && page.isEmpty())) x += (W - 310) / 2;
+        if (cardTab() && page.isEmpty()) cards(top - 2);
+        else if (cardTab()) {
             button("< Wróć", x + 8, top, 60, false, () -> { page = ""; scroll = 0; });
             c.drawCenteredTextWithShadow(textRenderer, page, x + W / 2, top + 4, a);
             if (page.equals("Mały Ogień")) {
@@ -306,6 +320,7 @@ public class MenuScreen extends Screen {
             slider("Grubość", t + 148, d.crossThick, 1, 5, v -> d.crossThick = v);
             slider("Widoczność %", t + 174, d.crossAlpha, 20, 100, v -> d.crossAlpha = v);
         }
+        x = real;
         c.disableScissor();
         for (int i = hits.size() - 1; i >= fixed; i--) {
             Hit h = hits.get(i);
@@ -320,6 +335,8 @@ public class MenuScreen extends Screen {
         d.crossDot = true; d.crossOutline = true; d.crossDynamic = false; d.crossTarget = true; d.crossRainbow = false;
     }
 
+    private boolean cardTab() { return tab < 4 || tab == 10; }
+
     private void view(int vx, int vy, int vz, int size) {
         var d = Config.data;
         d.vx = vx; d.vy = vy; d.vz = vz; d.vsize = size; d.vrot = 0; d.vrx = 0; d.vrz = 0;
@@ -329,7 +346,7 @@ public class MenuScreen extends Screen {
         int i = 0;
         for (Mod m : mods) {
             if (tab != 0 && m.cat != tab || !m.name.toLowerCase(Locale.ROOT).contains(search.toLowerCase(Locale.ROOT))) continue;
-            int cx = x + 6 + i % 3 * 101, cy = top + i / 3 * 76;
+            int cx = x + 5 + i % 4 * 99, cy = top + i / 4 * 76;
             i++;
             boolean on = m.on.getAsBoolean();
             boolean options = m.name.equals("Mniejszy Totem") || m.name.equals("Obrys bloku") || m.name.equals("Motion Blur") || m.name.equals("Mały Ogień") || m.name.equals("Armor HUD") || m.name.equals("Hitboxy") || m.name.equals("Klawisze WASD");
@@ -349,7 +366,7 @@ public class MenuScreen extends Screen {
 
     private void open(String name) {
         if (name.equals("Klawisze WASD")) { Config.data.keys = true; client.setScreen(new MoveScreen(false)); }
-        else { page = name; tab = Math.min(tab, 3); scroll = 0; }
+        else { page = name;  scroll = 0; }
     }
 
     @Override
@@ -386,7 +403,7 @@ public class MenuScreen extends Screen {
 
     @Override
     public boolean charTyped(char ch, int modifiers) {
-        if (search.length() < 20 && tab < 4) { search += ch; page = ""; scroll = 0; }
+        if (search.length() < 20 && cardTab()) { search += ch; page = ""; scroll = 0; }
         return true;
     }
 

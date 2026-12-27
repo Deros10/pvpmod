@@ -1,5 +1,6 @@
 {
   "schemaVersion": 1, "id": "pvpmod", "version": "1.0.0", "name": "PvPMod",
+  "icon": "assets/pvpmod/icon.png",
   "environment": "client",
   "entrypoints": { "client": ["pl.pvpmod.PvPMod"] },
   "mixins": ["pvpmod.mixins.json"],
