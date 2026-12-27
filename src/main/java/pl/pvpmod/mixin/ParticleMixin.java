@@ -30,7 +30,8 @@ public class ParticleMixin {
             at = @At("HEAD"), cancellable = true)
     private void pvp$explosion(ParticleEffect effect, double x, double y, double z,
                                  double vx, double vy, double vz, CallbackInfoReturnable<Particle> cir) {
-        if (Config.data.enabled && Config.data.noExplosions && (effect.getType() == ParticleTypes.EXPLOSION
+        if (Config.boost()) cir.setReturnValue(null);
+        else if (Config.data.enabled && Config.data.noExplosions && (effect.getType() == ParticleTypes.EXPLOSION
                 || effect.getType() == ParticleTypes.EXPLOSION_EMITTER)) cir.setReturnValue(null);
     }
 }

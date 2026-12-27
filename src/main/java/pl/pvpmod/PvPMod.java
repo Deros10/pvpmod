@@ -37,6 +37,7 @@ public class PvPMod implements ClientModInitializer {
             while (web.wasPressed()) { Config.data.web = !Config.data.web; Config.save(); }
             while (particles.wasPressed()) { Config.data.noParticles = !Config.data.noParticles; Config.save(); }
             if (++ticks % 10 == 0) scan(mc);
+            Effects.tick(mc);
         });
         WorldRenderEvents.AFTER_TRANSLUCENT.register(this::outline);
         HudRenderCallback.EVENT.register((ctx, counter) -> hud(ctx));
@@ -72,16 +73,17 @@ public class PvPMod implements ClientModInitializer {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (!Config.data.enabled || mc.player == null || mc.options.hudHidden) return;
         int y = 2;
-        if (Config.data.fps) y = label(ctx, mc, mc.getCurrentFps() + " FPS", y);
+        int n = Config.PALETTE[Config.data.nameColor], v = Config.PALETTE[Config.data.valueColor];
+        if (Config.data.fps) y = label(ctx, mc, String.valueOf(mc.getCurrentFps()), v, " FPS", n, y);
         if (Config.data.coords) {
             BlockPos p = mc.player.getBlockPos();
-            y = label(ctx, mc, "XYZ: " + p.getX() + " " + p.getY() + " " + p.getZ(), y);
+            y = label(ctx, mc, "XYZ: ", n, p.getX() + " " + p.getY() + " " + p.getZ(), v, y);
         }
         if (Config.data.facing)
-            y = label(ctx, mc, "facing: " + mc.player.getHorizontalFacing().asString().toLowerCase(java.util.Locale.ROOT), y);
+            y = label(ctx, mc, "facing: ", n, mc.player.getHorizontalFacing().asString().toLowerCase(java.util.Locale.ROOT), v, y);
         if (Config.data.ping && mc.getNetworkHandler() != null) {
             var entry = mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
-            if (entry != null) y = label(ctx, mc, "ping: " + entry.getLatency(), y);
+            if (entry != null) y = label(ctx, mc, "ping: ", n, String.valueOf(entry.getLatency()), v, y);
         }
         if (Config.data.keys && !(mc.currentScreen instanceof KeysScreen)) {
             int kx = Config.data.keysX, ky = Config.data.keysY;
@@ -98,10 +100,10 @@ public class PvPMod implements ClientModInitializer {
         cell(ctx, mc, "D", o.rightKey, x + 40, y + 20);
     }
 
-    private int label(DrawContext ctx, MinecraftClient mc, String text, int y) {
-        ctx.fill(2, y, 8 + mc.textRenderer.getWidth(text), y + 12, 0x90000000);
-        ctx.drawTextWithShadow(mc.textRenderer, text, 5, y + 2, 0xFFFFFFFF);
-        return y + 13;
+    private int label(DrawContext ctx, MinecraftClient mc, String a, int ca, String b, int cb, int y) {
+        ctx.drawTextWithShadow(mc.textRenderer, a, 3, y, ca);
+        ctx.drawTextWithShadow(mc.textRenderer, b, 3 + mc.textRenderer.getWidth(a), y, cb);
+        return y + 11;
     }
 
     private static void cell(DrawContext ctx, MinecraftClient mc, String t, KeyBinding k, int x, int y) {

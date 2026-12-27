@@ -8,6 +8,10 @@ import java.nio.file.Path;
 public class Config {
     public static class Data {
         public boolean enabled = true, smallFire = true, noExplosions = true, web = true, noParticles = true, fps = true, coords = true, facing = true, ping = true, keys = false;
+        public boolean fpsBoost = false, colorOn = false, saved = false, oShadows = true;
+        public int nameColor = 0, valueColor = 0, sat = 6, tone = 0, vx = 0, vy = 0, vz = 0, vsize = 100, vrot = 0, oBlend = 2, oView = 12;
+        public double oDist = 1.0;
+        public String oClouds = "FANCY";
         public int font = 0, fireSize = 70, fireLow = 30, keysX = -1, keysY = -1;
         public int theme = 0, r = 255, g = 120, b = 40;
     }
@@ -17,6 +21,11 @@ public class Config {
             0xE5383B, 0xD9A404, 0x84CC16, 0x14B8A6, 0x3B5BFF, 0x9CA3AF};
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("pvpmod.json");
     public static Data data = new Data();
+
+    public static final int[] PALETTE = {0xFFFFFFFF, 0xFF4DA6FF, 0xFF55FFFF, 0xFF55FF77, 0xFFFFE055,
+            0xFFFF9933, 0xFFFF5555, 0xFFFF77CC, 0xFFB077FF, 0xFFAAAAAA};
+
+    public static boolean boost() { return data.enabled && data.fpsBoost; }
 
     public static int accent() {
         int rgb = data.theme >= 0 && data.theme < COLORS.length && data.theme != 5 ? COLORS[data.theme]
