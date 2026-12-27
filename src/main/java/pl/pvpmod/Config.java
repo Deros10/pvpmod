@@ -13,7 +13,7 @@ public class Config {
         public boolean music = false, cps = false, totems = false, musicArtist = true, musicBars = true;
         public boolean cpuChests = false, srvOrbs = false, srvPaintings = false, srvFalling = false;
         public int musicStyle = 0;
-        public boolean zoom = true, zoomSmooth = true, zoomCinema = false, zoomScroll = true, zoomFrame = true, zoomText = true;
+        public boolean zoom = false, zoomSmooth = true, zoomCinema = false, zoomScroll = true, zoomFrame = true, zoomText = true;
         public boolean cpuParticles = false, cpuArrows = false;
         public boolean[] noBg = new boolean[6], noShadow = new boolean[6];
         public int zoomPower = 4, zoomSpeed = 14, zoomStep = 1, keysScale = 100;
@@ -68,6 +68,7 @@ public class Config {
             if (d != null) {
                 if (d.ex == null || d.ex.length < 6) { d.ex = new Data().ex; d.ey = new Data().ey; d.esize = new Data().esize; }
                 if (d.noBg == null || d.noBg.length < 6 || d.noShadow == null || d.noShadow.length < 6) { d.noBg = new boolean[6]; d.noShadow = new boolean[6]; }
+                d.zoom = false; d.cpuChests = false; d.cpuParticles = false; d.cpuArrows = false;
                 data = d;
             }
         } catch (Exception ignored) { }

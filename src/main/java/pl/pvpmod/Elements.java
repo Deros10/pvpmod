@@ -7,7 +7,7 @@ import net.minecraft.client.gui.DrawContext;
 public class Elements {
     public static boolean on(int i) {
         var d = Config.data;
-        return i == 0 ? d.clock : i == 1 ? d.day : i == 2 ? d.music : i == 3 ? d.cps : i == 4 ? d.totems : d.effects;
+        return i == 0 ? d.clock : i == 1 ? d.day : i == 2 ? d.music : i == 3 ? d.cps : i == 4 && d.totems;
     }
 
     public static String text(MinecraftClient mc, int i) {

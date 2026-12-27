@@ -6,6 +6,11 @@ import java.util.Map;
 public class Lang {
     private static final Map<String, String> EN = new HashMap<>();
     static {
+        EN.put("MOJE MODY", "MY MODS");
+        EN.put("TURBO FPS", "TURBO FPS");
+        EN.put("MÓJ STYL", "MY STYLE");
+        EN.put("CENTRUM", "HUB");
+        EN.put("Dodatki", "Extras");
         EN.put("Muzyka", "Music");
         EN.put("Zegar", "Clock");
         EN.put("Dzień w grze", "Game day");
