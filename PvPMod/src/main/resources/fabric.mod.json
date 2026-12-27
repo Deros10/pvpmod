@@ -1,7 +1,0 @@
-{
-  "schemaVersion": 1, "id": "pajakmod", "version": "1.0.0", "name": "PvPMod",
-  "environment": "client",
-  "entrypoints": { "client": ["pl.pajakmod.PajakMod"] },
-  "mixins": ["pajakmod.mixins.json"],
-  "depends": { "minecraft": "1.21.4", "fabricloader": ">=0.16.0", "fabric-api": "*", "java": ">=21" }
-}
