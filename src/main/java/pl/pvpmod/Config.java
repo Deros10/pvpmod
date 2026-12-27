@@ -9,6 +9,9 @@ public class Config {
     public static class Data {
         public boolean enabled = true, smallFire = true, noExplosions = true, web = true, noParticles = true, fps = true, coords = true, facing = true, ping = true, keys = false;
         public boolean hitbox = false, hbPlayers = true, hbMobs = true, hbItems = false, hbArrows = true, hbSelf = false, hbEye = false, hbLook = false;
+        public boolean blur = false, blurMove = false, crossOutline = true, crossDynamic = false, crossTarget = true, crossRainbow = false;
+        public int blurPower = 50, crossShape = 0, crossThick = 1, crossAlpha = 100;
+        public String grid = "0".repeat(121);
         public boolean armorSlots = true, armorHand = false, armorWarn = true, hideOff = false, cross = false, crossDot = true;
         public int hbColor = 0, hbTarget = 4, hbHurt = 6, hbRange = 48, armorScale = 100, armorDur = 1, vrx = 0, vrz = 0, bright = 2, crossSize = 4, crossGap = 2, crossColor = 0;
         public boolean armor = true, armorVertical = false, armorPercent = true, noAll = false, noAnim = false;

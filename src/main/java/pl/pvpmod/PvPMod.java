@@ -17,6 +17,7 @@ import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexRendering;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import org.lwjgl.glfw.GLFW;
@@ -99,23 +100,57 @@ public class PvPMod implements ClientModInitializer {
 
     static void crosshair(DrawContext c) {
         var d = Config.data;
-        int x = c.getScaledWindowWidth() / 2, y = c.getScaledWindowHeight() / 2, col = Config.PALETTE[d.crossColor];
-        int g = d.crossGap, l = d.crossSize;
-        if (d.crossDot) c.fill(x, y, x + 1, y + 1, col);
-        c.fill(x - g - l, y, x - g, y + 1, col);
-        c.fill(x + g + 1, y, x + g + 1 + l, y + 1, col);
-        c.fill(x, y - g - l, x + 1, y - g, col);
-        c.fill(x, y + g + 1, x + 1, y + g + 1 + l, col);
+        var mc = MinecraftClient.getInstance();
+        int col = Config.PALETTE[d.crossColor];
+        if (d.crossRainbow) col = java.awt.Color.HSBtoRGB(System.currentTimeMillis() % 3000 / 3000f, 0.8f, 1f);
+        if (d.crossTarget && mc.targetedEntity != null) col = 0xFFFF3333;
+        int extra = d.crossDynamic && mc.player != null && mc.player.getVelocity().horizontalLengthSquared() > 0.005 ? 3 : 0;
+        shape(c, c.getScaledWindowWidth() / 2, c.getScaledWindowHeight() / 2, col, extra);
+    }
+
+    static void shape(DrawContext c, int x, int y, int color, int extra) {
+        var d = Config.data;
+        int g = d.crossGap + extra, l = d.crossSize, t = d.crossThick, h = t / 2;
+        List<int[]> r = new ArrayList<>();
+        if (d.crossDot) r.add(new int[]{x - h, y - h, t, t});
+        if (d.crossShape == 0 || d.crossShape == 1) {
+            r.add(new int[]{x - g - l, y - h, l, t});
+            r.add(new int[]{x + g + 1, y - h, l, t});
+            r.add(new int[]{x - h, y + g + 1, t, l});
+            if (d.crossShape == 0) r.add(new int[]{x - h, y - g - l, t, l});
+        } else if (d.crossShape == 2) {
+            int rad = g + l;
+            for (int a = 0; a < 360; a += 6)
+                r.add(new int[]{x + (int) Math.round(Math.cos(Math.toRadians(a)) * rad) - h,
+                        y + (int) Math.round(Math.sin(Math.toRadians(a)) * rad) - h, t, t});
+        } else if (d.crossShape == 3) {
+            int q = g + l;
+            r.add(new int[]{x - q, y - q, q * 2 + 1, t});
+            r.add(new int[]{x - q, y + q, q * 2 + 1, t});
+            r.add(new int[]{x - q, y - q, t, q * 2 + 1});
+            r.add(new int[]{x + q, y - q, t, q * 2 + 1});
+        } else if (d.crossShape == 4) {
+            for (int i = g + 1; i <= g + l; i++)
+                for (int sx : new int[]{-1, 1})
+                    for (int sy : new int[]{-1, 1}) r.add(new int[]{x + sx * i, y + sy * i, t, t});
+        } else {
+            for (int i = 0; i < Math.min(121, d.grid.length()); i++)
+                if (d.grid.charAt(i) == '1') r.add(new int[]{x - 5 + i % 11, y - 5 + i / 11, 1, 1});
+        }
+        int alpha = d.crossAlpha * 255 / 100 << 24;
+        if (d.crossOutline)
+            for (int[] q : r) c.fill(q[0] - 1, q[1] - 1, q[0] + q[2] + 1, q[1] + q[3] + 1, alpha);
+        for (int[] q : r) c.fill(q[0], q[1], q[0] + q[2], q[1] + q[3], alpha | (color & 0xFFFFFF));
     }
 
     static int armorCount() { return Config.data.armorHand ? 5 : 4; }
-    static int armorWidth() { var d = Config.data; return (d.armorVertical ? 46 : armorCount() * 24) * d.armorScale / 100; }
-    static int armorHeight() { var d = Config.data; return (d.armorVertical ? armorCount() * 20 : 28) * d.armorScale / 100; }
+    static int armorWidth() { var d = Config.data; return (d.armorVertical ? 48 : armorCount() * 20 + 2) * d.armorScale / 100; }
+    static int armorHeight() { var d = Config.data; return (d.armorVertical ? armorCount() * 20 + 2 : 30) * d.armorScale / 100; }
 
     static void armor(DrawContext ctx, MinecraftClient mc) {
         var d = Config.data;
         int x = d.armorX, y = d.armorY;
-        if (x < 0) { x = ctx.getScaledWindowWidth() / 2 + 95; y = ctx.getScaledWindowHeight() - armorHeight() - 2; }
+        if (x < 0) { x = ctx.getScaledWindowWidth() / 2 + 95; y = ctx.getScaledWindowHeight() - armorHeight(); }
         x = Math.min(x, ctx.getScaledWindowWidth() - armorWidth());
         y = Math.min(y, ctx.getScaledWindowHeight() - armorHeight());
         EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND};
@@ -123,21 +158,35 @@ public class PvPMod implements ClientModInitializer {
         m.push();
         m.translate(x, y, 0);
         m.scale(d.armorScale / 100f, d.armorScale / 100f, 1);
-        for (int i = 0; i < armorCount(); i++) {
+        int n = armorCount();
+        if (d.armorSlots) {
+            if (d.armorVertical) for (int i = 0; i < n; i++) frame(ctx, 0, i * 20, 21);
+            else frame(ctx, 0, 0, n * 20 + 1);
+        }
+        for (int i = 0; i < n; i++) {
             ItemStack s = mc.player.getEquippedStack(slots[i]);
-            int ix = d.armorVertical ? 1 : i * 24 + 3, iy = d.armorVertical ? i * 20 + 1 : 1;
-            if (d.armorSlots) ctx.fill(ix - 1, iy - 1, ix + 17, iy + 17, 0x90000000);
             if (s.isEmpty()) continue;
+            int ix = d.armorVertical ? 3 : i * 20 + 3, iy = d.armorVertical ? i * 20 + 3 : 3;
             ctx.drawItem(s, ix, iy);
             ctx.drawStackOverlay(mc.textRenderer, s, ix, iy);
             if (d.armorDur > 0 && s.isDamageable()) {
                 int left = s.getMaxDamage() - s.getDamage(), pct = left * 100 / s.getMaxDamage();
-                ctx.drawTextWithShadow(mc.textRenderer, d.armorDur == 1 ? pct + "%" : String.valueOf(left),
-                        d.armorVertical ? ix + 19 : ix - 2, d.armorVertical ? iy + 5 : iy + 19,
+                m.push();
+                m.translate(d.armorVertical ? 25 : ix - 1, d.armorVertical ? iy + 5 : 23, 0);
+                m.scale(0.75f, 0.75f, 1);
+                ctx.drawTextWithShadow(mc.textRenderer, d.armorDur == 1 ? pct + "%" : String.valueOf(left), 0, 0,
                         d.armorWarn && pct < 25 ? 0xFFFF5555 : Config.PALETTE[d.valueColor]);
+                m.pop();
             }
         }
         m.pop();
+    }
+
+    // ramka jak w zwykłym hotbarze
+    private static void frame(DrawContext c, int x, int y, int width) {
+        Identifier hotbar = Identifier.ofVanilla("hud/hotbar");
+        c.drawGuiTexture(RenderLayer::getGuiTextured, hotbar, 182, 22, 0, 0, x, y, width, 22);
+        c.drawGuiTexture(RenderLayer::getGuiTextured, hotbar, 182, 22, 181, 0, x + width, y, 1, 22);
     }
 
     static void keys(DrawContext ctx, MinecraftClient mc, int x, int y) {

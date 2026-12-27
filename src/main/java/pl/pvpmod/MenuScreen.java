@@ -33,6 +33,7 @@ public class MenuScreen extends Screen {
         var d = Config.data;
         var mc = net.minecraft.client.MinecraftClient.getInstance();
         var o = mc.options;
+        mods.add(new Mod("Motion Blur", 2, Items.FEATHER, () -> d.blur, () -> d.blur = !d.blur));
         mods.add(new Mod("Armor HUD", 1, Items.DIAMOND_CHESTPLATE, () -> d.armor, () -> d.armor = !d.armor));
         mods.add(new Mod("Hitboxy", 1, Items.ARMOR_STAND, () -> d.hitbox, () -> d.hitbox = !d.hitbox));
         mods.add(new Mod("Auto Sprint", 1, Items.DIAMOND_BOOTS, () -> o.getSprintToggled().getValue(), () -> o.getSprintToggled().setValue(!o.getSprintToggled().getValue())));
@@ -61,6 +62,7 @@ public class MenuScreen extends Screen {
     protected void init() { x = (width - W) / 2; y = (height - H) / 2; }
 
     private static final java.util.Map<String, String> HELP = java.util.Map.ofEntries(
+            java.util.Map.entry("Motion Blur", "Rozmywa obraz przy ruchu, gra wygląda płynniej"),
             java.util.Map.entry("Pajęczyny", "Kolorowy obrys pajęczyn"),
             java.util.Map.entry("Mały Ogień", "Mniejszy ogień na ekranie, gdy się palisz"),
             java.util.Map.entry("Bez wybuchów", "Ukrywa cząsteczki wybuchów"),
@@ -163,10 +165,18 @@ public class MenuScreen extends Screen {
                 int t = top + 52;
                 toggle(0, t, d.armorVertical ? "Układ: pionowy" : "Układ: poziomy", false, () -> d.armorVertical = !d.armorVertical);
                 toggle(1, t, new String[]{"Bez wytrzymałości", "Procenty", "Liczby"}[d.armorDur], false, () -> d.armorDur = (d.armorDur + 1) % 3);
-                toggle(2, t, "Ramki slotów", d.armorSlots, () -> d.armorSlots = !d.armorSlots);
+                toggle(2, t, "Ramki jak hotbar", d.armorSlots, () -> d.armorSlots = !d.armorSlots);
                 toggle(3, t, "Przedmiot w ręce", d.armorHand, () -> d.armorHand = !d.armorHand);
                 toggle(4, t, "Czerwone ostrzeżenie", d.armorWarn, () -> d.armorWarn = !d.armorWarn);
                 toggle(5, t, "Przesuń myszką", false, () -> client.setScreen(new MoveScreen(true)));
+            } else if (page.equals("Motion Blur")) {
+                c.drawCenteredTextWithShadow(textRenderer, "Smuga za obrazem przy ruchu", x + W / 2, top + 22, 0xFF9090A0);
+                button(d.blur ? "WŁĄCZONE" : "WYŁĄCZONE", x + 80, top + 36, 150, d.blur, () -> d.blur = !d.blur);
+                slider("Siła %", top + 58, d.blurPower, 10, 85, v -> d.blurPower = v);
+                button("Delikatny", x + 8, top + 88, 95, d.blurPower == 30, () -> d.blurPower = 30);
+                button("Średni", x + 107, top + 88, 95, d.blurPower == 50, () -> d.blurPower = 50);
+                button("Mocny", x + 206, top + 88, 95, d.blurPower == 70, () -> d.blurPower = 70);
+                button("Tylko przy obracaniu kamery", x + 60, top + 110, 190, d.blurMove, () -> d.blurMove = !d.blurMove);
             } else {
                 int t = top + 22;
                 toggle(0, t, "Gracze", d.hbPlayers, () -> d.hbPlayers = !d.hbPlayers);
@@ -227,10 +237,38 @@ public class MenuScreen extends Screen {
             slider("Przechył", top + 198, d.vrz, -180, 180, v -> d.vrz = v);
         } else {
             toggle(0, top, "Własny celownik", d.cross, () -> d.cross = !d.cross);
-            toggle(1, top, "Kropka", d.crossDot, () -> d.crossDot = !d.crossDot);
-            slider("Długość", top + 22, d.crossSize, 0, 12, v -> d.crossSize = v);
-            slider("Przerwa", top + 48, d.crossGap, 0, 8, v -> d.crossGap = v);
-            swatches("Kolor", top + 76, d.crossColor, v -> d.crossColor = v);
+            toggle(1, top, "Domyślne (reset)", false, this::resetCross);
+            String[] shapes = {"Plus", "Litera T", "Okrąg", "Kwadrat", "Iks", "Rysowany"};
+            for (int i = 0; i < shapes.length; i++) {
+                int n = i;
+                button(shapes[i], x + 8 + i % 3 * 99, top + 22 + i / 3 * 18, 95, d.crossShape == i, () -> d.crossShape = n);
+            }
+            round(x + 105, top + 60, 100, 46, 0xFF3A4A5A);
+            PvPMod.shape(c, x + 155, top + 83, Config.PALETTE[d.crossColor], 0);
+            int t = top + 112;
+            if (d.crossShape == 5) {
+                for (int i = 0; i < 121; i++) {
+                    int n = i, bx = x + 100 + i % 11 * 10, by = t + i / 11 * 10;
+                    c.fill(bx, by, bx + 9, by + 9, d.grid.charAt(i) == '1' ? Config.accent() : 0xFF262630);
+                    hits.add(new Hit(bx, by, 10, 10, () -> {
+                        char[] g = d.grid.toCharArray();
+                        g[n] = g[n] == '1' ? '0' : '1';
+                        d.grid = new String(g);
+                    }, null));
+                }
+                button("Wyczyść rysunek", x + 80, t + 114, 150, false, () -> d.grid = "0".repeat(121));
+                t += 136;
+            }
+            toggle(0, t, "Kropka", d.crossDot, () -> d.crossDot = !d.crossDot);
+            toggle(1, t, "Czarna obwódka", d.crossOutline, () -> d.crossOutline = !d.crossOutline);
+            toggle(2, t, "Rozszerza się w ruchu", d.crossDynamic, () -> d.crossDynamic = !d.crossDynamic);
+            toggle(3, t, "Czerwony na celu", d.crossTarget, () -> d.crossTarget = !d.crossTarget);
+            toggle(4, t, "Tęcza", d.crossRainbow, () -> d.crossRainbow = !d.crossRainbow);
+            swatches("Kolor", t + 62, d.crossColor, v -> d.crossColor = v);
+            slider("Długość", t + 96, d.crossSize, 1, 15, v -> d.crossSize = v);
+            slider("Przerwa", t + 122, d.crossGap, 0, 10, v -> d.crossGap = v);
+            slider("Grubość", t + 148, d.crossThick, 1, 5, v -> d.crossThick = v);
+            slider("Widoczność %", t + 174, d.crossAlpha, 20, 100, v -> d.crossAlpha = v);
         }
         c.disableScissor();
         for (int i = hits.size() - 1; i >= fixed; i--) {
@@ -238,6 +276,12 @@ public class MenuScreen extends Screen {
             if (h.y + h.h <= y + 64 || h.y >= y + H - 4) hits.remove(i);
         }
         if (tip != null) c.drawTooltip(textRenderer, Text.literal(tip), mx, my);
+    }
+
+    private void resetCross() {
+        var d = Config.data;
+        d.crossShape = 0; d.crossSize = 4; d.crossGap = 2; d.crossThick = 1; d.crossAlpha = 100; d.crossColor = 0;
+        d.crossDot = true; d.crossOutline = true; d.crossDynamic = false; d.crossTarget = true; d.crossRainbow = false;
     }
 
     private void view(int vx, int vy, int vz, int size) {
@@ -252,7 +296,7 @@ public class MenuScreen extends Screen {
             int cx = x + 6 + i % 3 * 101, cy = top + i / 3 * 76;
             i++;
             boolean on = m.on.getAsBoolean();
-            boolean options = m.name.equals("Mały Ogień") || m.name.equals("Armor HUD") || m.name.equals("Hitboxy") || m.name.equals("Klawisze WASD");
+            boolean options = m.name.equals("Motion Blur") || m.name.equals("Mały Ogień") || m.name.equals("Armor HUD") || m.name.equals("Hitboxy") || m.name.equals("Klawisze WASD");
             round(cx, cy, 96, 72, on ? Config.accent() : 0xFF44444F);
             round(cx + 1, cy + 1, 94, 70, over(cx, cy, 96, 72) ? 0xFF2A2A34 : 0xFF1E1E26);
             c.drawItem(new ItemStack(m.icon), cx + 40, cy + 10);
@@ -278,6 +322,7 @@ public class MenuScreen extends Screen {
         for (Hit h : List.copyOf(hits)) {
             if (px < h.x || px >= h.x + h.w || py < h.y || py >= h.y + h.h) continue;
             if (h.drag != null) { dragging = h; h.drag.accept((int) px); } else h.click.run();
+            Config.save();
             return true;
         }
         return true;
@@ -292,6 +337,7 @@ public class MenuScreen extends Screen {
     @Override
     public boolean mouseReleased(double px, double py, int btn) {
         dragging = null;
+        Config.save();
         return true;
     }
 
