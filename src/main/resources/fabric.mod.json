@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1, "id": "pvpmod", "version": "1.0.0", "name": "PvPMod",
+  "environment": "client",
+  "entrypoints": { "client": ["pl.pvpmod.PvPMod"] },
+  "mixins": ["pvpmod.mixins.json"],
+  "depends": { "minecraft": "1.21.4", "fabricloader": ">=0.16.0", "fabric-api": "*", "java": ">=21" }
+}

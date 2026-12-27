@@ -1,0 +1,14 @@
+f0: Anton-Regular.ttf
+f1: ArchivoBlack-Regular.ttf
+f2: Poppins-Regular.ttf
+f3: Poppins-Bold.ttf
+f4: FiraSans-Bold.ttf
+f5: ComicRelief-Bold.ttf
+f6: AnonymousPro-Bold.ttf
+f7: Cardo-Bold.ttf
+f8: CrimsonText-Bold.ttf
+f9: DejaVuSansMono-Bold.ttf
+f10: DejaVuSerif-Bold.ttf
+f11: DejaVuSansCondensed-Bold.ttf
+f12: Carlito-Bold.ttf
+f13: Caladea-Bold.ttf
