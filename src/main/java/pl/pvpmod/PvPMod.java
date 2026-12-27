@@ -94,6 +94,10 @@ public class PvPMod implements ClientModInitializer {
             var entry = mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
             if (entry != null) y = label(ctx, mc, "ping: ", n, String.valueOf(entry.getLatency()), v, y);
         }
+        if (Config.data.clock)
+            y = label(ctx, mc, Lang.t("Godzina: "), n, java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")), v, y);
+        if (Config.data.day)
+            y = label(ctx, mc, Lang.t("Dzień: "), n, String.valueOf(mc.world.getTimeOfDay() / 24000 + 1), v, y);
         ctx.getMatrices().pop();
         y = (int) (y * hs);
         if (Config.data.armor && !(mc.currentScreen instanceof MoveScreen)) armor(ctx, mc);

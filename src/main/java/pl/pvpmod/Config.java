@@ -10,6 +10,8 @@ public class Config {
         public boolean enabled = true, smallFire = true, noExplosions = true, web = true, noParticles = true, fps = true, coords = true, facing = true, ping = true, keys = false;
         public boolean hitbox = false, hbPlayers = true, hbMobs = true, hbItems = false, hbArrows = true, hbSelf = false, hbEye = false, hbLook = false;
         public boolean srvPlayers = false, srvStands = false, srvFrames = false, srvItems = false;
+        public boolean english = false, guiSplit = false, clock = false, day = false;
+        public int guiHud = 2, guiMenu = 3;
         public boolean rounded = true, sound = true, anim = true, dim = false, hudShadow = true, hudBg = false, hudRight = false;
         public int menuAlpha = 100, hudScale = 100;
         public boolean overlay = false, ovFill = true, ovRainbow = false, totem = false, totemHide = false, totemNoParticles = false;
