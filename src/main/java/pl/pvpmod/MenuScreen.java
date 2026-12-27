@@ -182,6 +182,22 @@ public class MenuScreen extends Screen {
         button(name, x + 8 + i % 2 * 149, top + i / 2 * 20, 145, on, click);
     }
 
+    private void opt(String name, String help, int by, boolean on, Runnable click) {
+        round(x + 8, by, 294, 26, over(x + 8, by, 294, 26) ? 0xFF2E2E3A : 0xFF22222C);
+        c.drawTextWithShadow(textRenderer, name, x + 16, by + 4, 0xFFFFFFFF);
+        c.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(help, 245), x + 16, by + 15, 0xFF9090A0);
+        round(x + 268, by + 7, 26, 12, on ? Config.accent() : 0xFF55555F);
+        round(x + (on ? 283 : 269), by + 8, 10, 10, 0xFFFFFFFF);
+        hits.add(new Hit(x + 8, by, 294, 26, click, null));
+        bottom = Math.max(bottom, by + 26);
+    }
+
+    private void allBoosts(boolean on) {
+        var d = Config.data;
+        d.fpsBoost = on; d.noAll = on; d.noAnim = on; d.autoFps = on;
+        d.srvPlayers = false; d.srvStands = on; d.srvFrames = on; d.srvItems = on; d.srvPaintings = on;
+    }
+
     private void header(String name, int by) {
         round(x + 8, by, 294, 14, Config.accent() & 0xFFFFFF | 0x50000000);
         c.drawCenteredTextWithShadow(textRenderer, Lang.t(name), x + 155, by + 3, 0xFFFFFFFF);
@@ -436,8 +452,21 @@ public class MenuScreen extends Screen {
             slider("Zasięg widzenia", top + 186, o.getViewDistance().getValue(), 2, 16, v -> o.getViewDistance().setValue(v));
             slider("Symulacja", top + 212, o.getSimulationDistance().getValue(), 5, 12, v -> o.getSimulationDistance().setValue(v));
             slider("Limit FPS", top + 238, o.getMaxFps().getValue(), 30, 260, v -> o.getMaxFps().setValue(v / 10 * 10));
-            c.drawCenteredTextWithShadow(textRenderer, "Więcej RAM ustawisz w launcherze (-Xmx4G)", x + 155, top + 268, 0xFF9090A0);
-            bottom = Math.max(bottom, top + 280);
+            header("Obraz i płynność", top + 268);
+            opt("VSync", "Bez rozrywania obrazu, ale może obniżyć FPS", top + 286, o.getEnableVsync().getValue(),
+                    () -> o.getEnableVsync().setValue(!o.getEnableVsync().getValue()));
+            opt("Chmury", "Wyłącz, żeby zyskać trochę FPS", top + 314, o.getCloudRenderMode().getValue() != CloudRenderMode.OFF,
+                    () -> o.getCloudRenderMode().setValue(o.getCloudRenderMode().getValue() == CloudRenderMode.OFF ? CloudRenderMode.FANCY : CloudRenderMode.OFF));
+            opt("Cienie postaci", "Małe kółka pod graczami i mobami", top + 342, o.getEntityShadows().getValue(),
+                    () -> o.getEntityShadows().setValue(!o.getEntityShadows().getValue()));
+            opt("Bujanie kamery", "Ruch kamery przy chodzeniu", top + 370, o.getBobView().getValue(),
+                    () -> o.getBobView().setValue(!o.getBobView().getValue()));
+            opt("Auto FPS", "Zmniejsza zasięg, gdy gra zwalnia", top + 398, d.autoFps, () -> d.autoFps = !d.autoFps);
+            slider("Przejścia biomów (mniej = więcej FPS)", top + 428, o.getBiomeBlendRadius().getValue(), 0, 7, v -> o.getBiomeBlendRadius().setValue(v));
+            slider("Zasięg mobów % (mniej = więcej FPS)", top + 454, (int) Math.round(o.getEntityDistanceScaling().getValue() * 100), 50, 200,
+                    v -> o.getEntityDistanceScaling().setValue(v / 25 * 0.25));
+            c.drawCenteredTextWithShadow(textRenderer, "Więcej RAM ustawisz w launcherze (-Xmx4G)", x + 155, top + 484, 0xFF9090A0);
+            bottom = Math.max(bottom, top + 496);
         } else if (tab == 12) {
             header("Menu", top);
             sw("Zaokrąglone rogi", top + 18, d.rounded, () -> d.rounded = !d.rounded);
@@ -463,50 +492,65 @@ public class MenuScreen extends Screen {
                 d.hudShadow = true; d.hudBg = false; d.hudRight = false; d.hudScale = 100;
             });
         } else if (tab == 15) {
-            String[][] log = {
-                    {"6", "Custom HUD: wszystko w jednym edytorze", "Ładniejsza zakładka Sprzęt", "Naprawione opcje czasu efektów"},
-                    {"5", "Nowy boczny panel, Changelog", "Auto FPS"},
-                    {"4", "Podgląd shulkera i czas efektów", "Kategorie po lewej stronie"},
-                    {"3", "Widżet muzyki i skala interfejsu", "Ustawienia, motywy i czcionki"},
-                    {"2", "Armor HUD, hitboxy, celownik", "Motion Blur i obrys bloku"},
-                    {"1", "Start: pajęczyny, cząsteczki, HUD"}};
+            Changelog.load(false);
             int by = top;
-            // przyciski właściciela: tylko gdy istnieje plik config/pvpmod-owner.txt
+            // przycisk właściciela; zapisać zmiany na GitHubie może tylko właściciel konta
             if (java.nio.file.Files.exists(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("pvpmod-owner.txt"))) {
-                button("Zresetuj", x + 8, by, 145, false, () -> d.logHidden = 6);
-                button("Przywróć", x + 157, by, 145, false, () -> d.logHidden = 0);
-                by += 24;
+                button("WYCZYŚĆ HISTORIĘ", x + 8, by, 220, true, () -> net.minecraft.util.Util.getOperatingSystem().open(Changelog.EDIT));
+                button("Odśwież", x + 232, by, 70, false, () -> Changelog.load(true));
+                c.drawCenteredTextWithShadow(textRenderer, "Na GitHubie usuń tekst i kliknij Commit changes", x + 155, by + 20, 0xFF9090A0);
+                by += 36;
             }
-            int shown = 0;
-            for (String[] e : log) {
-                int number = Integer.parseInt(e[0]);
-                if (number <= d.logHidden) continue;
+            var log = Changelog.entries;
+            for (int k = 0; k < log.size(); k++) {
+                String[] e = log.get(k);
                 int h = 8 + (e.length - 1) * 12 + 14;
                 round(x + 8, by, 294, h, 0xFF22222C);
-                String badge = shown++ == 0 ? "NOWE" : "Aktualizacja " + number;
-                round(x + 14, by + 5, textRenderer.getWidth(badge) + 10, 13, shown == 1 ? a : 0xFF44444F);
+                String badge = textRenderer.trimToWidth(e[0], 270);
+                round(x + 14, by + 5, textRenderer.getWidth(badge) + 10, 13, k == 0 ? a : 0xFF44444F);
                 c.drawTextWithShadow(textRenderer, badge, x + 19, by + 8, 0xFFFFFFFF);
                 for (int i = 1; i < e.length; i++)
-                    c.drawTextWithShadow(textRenderer, "• " + e[i], x + 16, by + 10 + i * 12, 0xFFD0D0DC);
+                    c.drawTextWithShadow(textRenderer, textRenderer.trimToWidth("• " + e[i], 280), x + 16, by + 10 + i * 12, 0xFFD0D0DC);
                 by += h + 6;
                 bottom = Math.max(bottom, by);
             }
-            if (shown == 0) c.drawCenteredTextWithShadow(textRenderer, "Brak historii aktualizacji", x + 155, by + 20, 0xFF808090);
+            if (log.isEmpty()) c.drawCenteredTextWithShadow(textRenderer, Changelog.status, x + 155, by + 20, 0xFF808090);
         } else if (tab == 14) {
-            c.drawCenteredTextWithShadow(textRenderer, "Osobne mody innych autorów, instaluje się je obok", x + 155, top, 0xFF9090A0);
+            button("WŁĄCZ WSZYSTKIE BOOSTY", x + 8, top, 220, true, () -> allBoosts(true));
+            button("Wyłącz", x + 232, top, 70, false, () -> allBoosts(false));
+            button("Otwórz folder mods (włączanie i wyłączanie)", x + 8, top + 20, 294, false, () -> net.minecraft.util.Util.getOperatingSystem()
+                    .open(net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("mods").toUri()));
+            c.drawCenteredTextWithShadow(textRenderer, "Mody innych autorów: zmiany działają po restarcie", x + 155, top + 40, 0xFF9090A0);
             String[][] extra = {
-                    {"Szybkie chunki", "Szybciej ładuje świat", "c2me", "https://modrinth.com/mod/c2me-fabric"},
-                    {"Szybkie skrzynie", "Więcej FPS przy skrzyniach", "enhancedblockentities", "https://modrinth.com/mod/ebe"},
-                    {"Łączenie XP", "Mniej lagów od kulek XP", "clumps", "https://modrinth.com/mod/clumps"},
-                    {"Naprawy błędów", "Poprawia błędy gry", "debugify", "https://modrinth.com/mod/debugify"}};
+                    {"Kursor na środku", "Myszka zawsze w centrum okna", "cursorcentered", "cursorcentered-fix"},
+                    {"Pasek jedzenia+", "Pokazuje ile da jedzenie", "appleskin", "appleskin"},
+                    {"Lekka gra", "Usuwa zbędne obliczenia", "badoptimizations", "badoptimizations"},
+                    {"Własne tekstury", "Tekstury zależne od nazwy", "citreborn", "cit-reborn-mod"},
+                    {"Czysta woda i lawa", "Lepiej widać pod wodą i lawą", "clearwater", "clear-waterlavapowdersnow"},
+                    {"Przeciąganie list", "Układaj serwery i paczki", "draggablelists", "draggable-lists"},
+                    {"Ukryte moby", "Nie rysuje tego, czego nie widać", "entityculling", "entityculling"},
+                    {"Naprawa fajerwerek", "Poprawka fajerwerek", "fireworkfix", "firework-fixed"},
+                    {"Szybkie wejście", "Zamyka ekran ładowania świata", "forceclose", "forcecloseworldloadingscreen"},
+                    {"Naprawa modeli", "Bez dziur w modelach", "modelfix", "modelfix"},
+                    {"Mniej RAM", "Szybszy start i mniej pamięci", "modernfix", "modernfix"},
+                    {"Sprytne bloki", "Nie rysuje niewidocznych ścian", "moreculling", "moreculling"},
+                    {"Bez mgły", "Widać dalej bez mgły", "clearfog", "clear-fog"},
+                    {"Lepsze wątki", "Lepsze użycie procesora", "threadtweak", "threadtweak"},
+                    {"Warianty tekstur", "Więcej wyglądów przedmiotów", "variantscit", "variants-cit"},
+                    {"Szybkie chunki", "Szybciej ładuje świat", "c2me", "c2me-fabric"},
+                    {"Szybkie skrzynie", "Więcej FPS przy skrzyniach", "enhancedblockentities", "ebe"},
+                    {"Łączenie XP", "Mniej lagów od kulek XP", "clumps", "clumps"},
+                    {"Naprawy błędów", "Poprawia błędy gry", "debugify", "debugify"}};
             for (int i = 0; i < extra.length; i++) {
                 String[] e = extra[i];
-                int by = top + 16 + i * 34;
-                boolean have = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded(e[2]);
+                int by = top + 54 + i * 34;
+                boolean have = loaded(e[2]);
                 round(x + 8, by, 294, 30, 0xFF22222C);
                 c.drawTextWithShadow(textRenderer, e[0], x + 16, by + 5, 0xFFFFFFFF);
-                c.drawTextWithShadow(textRenderer, e[1], x + 16, by + 17, 0xFF9090A0);
-                button(have ? "MASZ" : "Pobierz", x + 228, by + 7, 68, have, () -> { if (!have) net.minecraft.util.Util.getOperatingSystem().open(e[3]); });
+                c.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(e[1], 205), x + 16, by + 17, 0xFF9090A0);
+                button(have ? "DZIAŁA" : "Pobierz", x + 228, by + 7, 68, have, () -> {
+                    if (!have) net.minecraft.util.Util.getOperatingSystem().open("https://modrinth.com/mod/" + e[3]);
+                });
             }
         } else {
             toggle(0, top, "Własny celownik", d.cross, () -> d.cross = !d.cross);
@@ -586,6 +630,14 @@ public class MenuScreen extends Screen {
             "Animacja otwierania", "Menu wjeżdża na ekran", "Przyciemniaj tło", "Ciemniejsza gra za menu",
             "Cień napisów", "Cień pod FPS, XYZ i ping", "Tło pod napisami", "Ciemne tło pod FPS, XYZ i ping",
             "Strona: lewa", "Gdzie są FPS, XYZ i ping", "Strona: prawa", "Gdzie są FPS, XYZ i ping");
+
+    private static boolean loaded(String key) {
+        return net.fabricmc.loader.api.FabricLoader.getInstance().getAllMods().stream().anyMatch(m -> {
+            var meta = m.getMetadata();
+            return (meta.getId() + " " + meta.getName()).toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9 ]", "")
+                    .replace(" ", "").contains(key);
+        });
+    }
 
     private void resetCross() {
         var d = Config.data;
