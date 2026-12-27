@@ -11,7 +11,7 @@ public class KeysScreen extends Screen {
     public void render(DrawContext c, int mx, int my, float delta) {
         c.fill(0, 0, width, height, 0x60000000);
         int x = Config.data.keysX, y = Config.data.keysY;
-        if (x < 0) { x = 6; y = 60; }
+        if (x < 0) { x = 2; y = 60; }
         PajakMod.keys(c, client, Math.min(x, width - 58), Math.min(y, height - 38));
         c.drawCenteredTextWithShadow(textRenderer, "Przeciągnij myszką. Prawy przycisk = domyślnie. ESC = wróć", width / 2, height / 2, 0xFFFFFFFF);
     }

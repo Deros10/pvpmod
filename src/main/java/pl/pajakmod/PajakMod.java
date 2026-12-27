@@ -71,21 +71,21 @@ public class PajakMod implements ClientModInitializer {
     private void hud(DrawContext ctx) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.player == null || mc.options.hudHidden) return;
-        int y = 6;
+        int y = 2;
         if (Config.data.fps) y = label(ctx, mc, mc.getCurrentFps() + " FPS", y);
         if (Config.data.coords) {
             BlockPos p = mc.player.getBlockPos();
             y = label(ctx, mc, "XYZ: " + p.getX() + " " + p.getY() + " " + p.getZ(), y);
         }
         if (Config.data.facing)
-            y = label(ctx, mc, "Facing: " + mc.player.getHorizontalFacing().asString().toUpperCase(java.util.Locale.ROOT), y);
+            y = label(ctx, mc, "facing: " + mc.player.getHorizontalFacing().asString().toLowerCase(java.util.Locale.ROOT), y);
         if (Config.data.ping && mc.getNetworkHandler() != null) {
             var entry = mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
-            if (entry != null) y = label(ctx, mc, "Ping: " + entry.getLatency() + " ms", y);
+            if (entry != null) y = label(ctx, mc, "ping: " + entry.getLatency(), y);
         }
         if (Config.data.keys && !(mc.currentScreen instanceof KeysScreen)) {
             int kx = Config.data.keysX, ky = Config.data.keysY;
-            if (kx < 0) { kx = 6; ky = y; }
+            if (kx < 0) { kx = 2; ky = y; }
             keys(ctx, mc, Math.min(kx, ctx.getScaledWindowWidth() - 58), Math.min(ky, ctx.getScaledWindowHeight() - 38));
         }
     }
@@ -99,10 +99,9 @@ public class PajakMod implements ClientModInitializer {
     }
 
     private int label(DrawContext ctx, MinecraftClient mc, String text, int y) {
-        ctx.fill(6, y, 14 + mc.textRenderer.getWidth(text), y + 14, 0x90000000);
-        ctx.fill(6, y, 8, y + 14, Config.accent());
-        ctx.drawTextWithShadow(mc.textRenderer, text, 11, y + 3, 0xFFFFFFFF);
-        return y + 17;
+        ctx.fill(2, y, 8 + mc.textRenderer.getWidth(text), y + 12, 0x90000000);
+        ctx.drawTextWithShadow(mc.textRenderer, text, 5, y + 2, 0xFFFFFFFF);
+        return y + 13;
     }
 
     private static void cell(DrawContext ctx, MinecraftClient mc, String t, KeyBinding k, int x, int y) {

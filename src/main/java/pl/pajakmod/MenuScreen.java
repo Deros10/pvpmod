@@ -5,8 +5,8 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
 
 public class MenuScreen extends Screen {
-    private static final String[] NAMES = {"Obrys pajęczyn", "Bez cząsteczek bloków", "Licznik FPS", "Koordynaty", "Klawisze WASD", "Kierunek (Facing)", "Ping"};
-    private static final int W = 300, H = 210;
+    private static final String[] NAMES = {"Obrys pajęczyn", "Bez cząsteczek bloków", "Licznik FPS", "Koordynaty", "Klawisze WASD", "Kierunek (Facing)", "Ping", "Bez cząsteczek wybuchów"};
+    private static final int W = 300, H = 230;
     private int x, y;
     private static int tab;
 
@@ -17,7 +17,7 @@ public class MenuScreen extends Screen {
 
     private boolean get(int i) {
         var d = Config.data;
-        return switch (i) { case 0 -> d.web; case 1 -> d.noParticles; case 2 -> d.fps; case 3 -> d.coords; case 4 -> d.keys; case 5 -> d.facing; default -> d.ping; };
+        return switch (i) { case 0 -> d.web; case 1 -> d.noParticles; case 2 -> d.fps; case 3 -> d.coords; case 4 -> d.keys; case 5 -> d.facing; case 6 -> d.ping; default -> d.noExplosions; };
     }
     private void toggle(int i) {
         var d = Config.data;
@@ -28,7 +28,8 @@ public class MenuScreen extends Screen {
             case 3 -> d.coords = !d.coords;
             case 4 -> d.keys = !d.keys;
             case 5 -> d.facing = !d.facing;
-            default -> d.ping = !d.ping;
+            case 6 -> d.ping = !d.ping;
+            default -> d.noExplosions = !d.noExplosions;
         }
     }
 
@@ -53,10 +54,10 @@ public class MenuScreen extends Screen {
                 int knob = get(i) ? sx + 11 : sx + 1;
                 c.fill(knob, ry + 4, knob + 8, ry + 11, 0xFFFFFFFF);
             }
-            button(c, mx, my, "Przesuń klawisze WASD", x + 8, y + 176, 284, false);
+            button(c, mx, my, "Przesuń klawisze WASD", x + 8, y + 194, 284, false);
         } else {
             for (int i = 0; i < Config.THEMES.length; i++)
-                button(c, mx, my, Config.THEMES[i], x + 8 + i % 2 * 144, y + 48 + i / 2 * 20, 140, Config.data.theme == i);
+                button(c, mx, my, Config.THEMES[i], x + 8 + i % 3 * 96, y + 48 + i / 3 * 20, 92, Config.data.theme == i);
             if (Config.data.theme == 5) {
                 int[] v = {Config.data.r, Config.data.g, Config.data.b};
                 int[] col = {0xFFE05050, 0xFF50D060, 0xFF5080F0};
@@ -100,14 +101,14 @@ public class MenuScreen extends Screen {
         if (tab == 0) {
             for (int i = 0; i < NAMES.length; i++)
                 if (inside(mx, my, x + 8, y + 48 + i * 18, 284, 16)) { toggle(i); return true; }
-            if (inside(mx, my, x + 8, y + 176, 284, 16)) {
+            if (inside(mx, my, x + 8, y + 194, 284, 16)) {
                 Config.data.keys = true;
                 client.setScreen(new KeysScreen());
                 return true;
             }
         } else {
             for (int i = 0; i < Config.THEMES.length; i++)
-                if (inside(mx, my, x + 8 + i % 2 * 144, y + 48 + i / 2 * 20, 140, 16)) { Config.data.theme = i; return true; }
+                if (inside(mx, my, x + 8 + i % 3 * 96, y + 48 + i / 3 * 20, 92, 16)) { Config.data.theme = i; return true; }
         }
         return slide(mx, my);
     }
