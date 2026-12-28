@@ -12,6 +12,7 @@ public class MoveScreen extends Screen {
     @Override
     public void render(DrawContext c, int mx, int my, float delta) {
         var d = Config.data;
+        Ui.panel(c, width / 2 - 165, height / 2 - 40, 330, 30);
         c.drawCenteredTextWithShadow(textRenderer, "Przeciągnij myszką, kółko = rozmiar. Prawy przycisk = domyślnie. ESC = wróć", width / 2, height / 2 - 30, 0xFFFFFFFF);
         if (armor) PvPMod.armor(c, client);
         else PvPMod.keys(c, client, d.keysX < 0 ? 2 : Math.min(d.keysX, width - 58), d.keysX < 0 ? 60 : Math.min(d.keysY, height - 38));

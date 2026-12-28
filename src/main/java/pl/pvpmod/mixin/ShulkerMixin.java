@@ -24,19 +24,12 @@ public class ShulkerMixin {
         if (content == null) return;
         DefaultedList<ItemStack> items = DefaultedList.ofSize(27, ItemStack.EMPTY);
         content.copyTo(items);
-        var font = net.minecraft.client.MinecraftClient.getInstance().textRenderer;
-        int x = mx + 10, y = my >= 80 ? my - 76 : my + 50;
-        var m = c.getMatrices();
-        m.push();
-        m.translate(0, 0, 600);
-        c.fill(x - 4, y - 4, x + 165, y + 57, 0xF016161C);
-        c.drawBorder(x - 4, y - 4, 169, 61, Config.accent());
-        for (int i = 0; i < 27; i++) {
-            int ix = x + i % 9 * 18, iy = y + i / 9 * 18;
-            c.fill(ix, iy, ix + 16, iy + 16, 0x30FFFFFF);
-            c.drawItem(items.get(i), ix, iy);
-            c.drawStackOverlay(font, items.get(i), ix, iy);
-        }
-        m.pop();
+        int w = pl.pvpmod.ShulkerPreview.width(), h = pl.pvpmod.ShulkerPreview.height(items);
+        int x = mx + 10, y = my - h - 18;
+        if (Config.data.shPos == 1) y = my + 56;
+        if (Config.data.shPos == 2) { x = 4; y = 4; }
+        x = Math.max(2, Math.min(x, c.getScaledWindowWidth() - w - 2));
+        y = Math.max(2, Math.min(y, c.getScaledWindowHeight() - h - 2));
+        pl.pvpmod.ShulkerPreview.draw(c, x, y, items);
     }
 }

@@ -266,8 +266,8 @@ public class MenuScreen extends Screen {
                 x + 6, y + 4, 0, 0, 18, 18, 18, 18);
         c.drawTextWithShadow(textRenderer, "Faron", x + 28, y + 9, 0xFFFFFFFF);
         c.drawTextWithShadow(textRenderer, "Boost", x + 28 + textRenderer.getWidth("Faron"), y + 9, a);
-        round(x + 90, y + 5, 248, 16, 0xFF262630);
-        c.drawTextWithShadow(textRenderer, search.isEmpty() ? Lang.t("Szukaj...") : search + "_", x + 97, y + 9, search.isEmpty() ? 0xFF808090 : 0xFFFFFFFF);
+        round(x + W / 2 - 100, y + 5, 200, 16, 0xFF262630);
+        c.drawCenteredTextWithShadow(textRenderer, search.isEmpty() ? Lang.t("Szukaj...") : search + "_", x + W / 2, y + 9, search.isEmpty() ? 0xFF808090 : 0xFFFFFFFF);
         button(d.enabled ? "ON" : "OFF", x + W - 48, y + 5, 40, d.enabled, () -> d.enabled = !d.enabled);
         if (d.fancy) background();
         c.fill(x + 3, y + 25, x + 108, y + H - 3, 0x30000000);
@@ -355,6 +355,27 @@ public class MenuScreen extends Screen {
                 sw("Auto FPS", top + 50, d.autoFps, () -> d.autoFps = !d.autoFps);
                 slider("Chcę mieć co najmniej FPS", top + 74, d.autoTarget, 30, 240, v -> d.autoTarget = v);
                 c.drawCenteredTextWithShadow(textRenderer, "Teraz: " + client.getCurrentFps() + " FPS, zasięg " + client.options.getViewDistance().getValue(), x + 155, top + 106, a);
+            } else if (page.equals("Podgląd shulkera")) {
+                header("Podgląd", top + 20);
+                var items = net.minecraft.util.collection.DefaultedList.ofSize(27, ItemStack.EMPTY);
+                items.set(0, new ItemStack(Items.TOTEM_OF_UNDYING));
+                items.set(1, new ItemStack(Items.GOLDEN_APPLE, 32));
+                items.set(2, new ItemStack(Items.ENDER_PEARL, 16));
+                items.set(9, new ItemStack(Items.OBSIDIAN, 64));
+                items.set(10, new ItemStack(Items.END_CRYSTAL, 64));
+                ShulkerPreview.draw(c, x + 155 - ShulkerPreview.width() / 2, top + 40, items);
+                int t = top + 48 + ShulkerPreview.height(items);
+                header("Ustawienia", t);
+                opt("Podgląd shulkera", "Zawartość po najechaniu myszką", t + 18, d.shulker, () -> d.shulker = !d.shulker);
+                opt("Nazwy przedmiotów", "Lista z ilością pod okienkiem", t + 48, d.shNames, () -> d.shNames = !d.shNames);
+                opt("Ramka", "Cienka szara obwódka", t + 78, d.shBorder, () -> d.shBorder = !d.shBorder);
+                String[] places = {"Nad kursorem", "Pod kursorem", "Lewy górny róg"};
+                button("Miejsce: " + places[d.shPos], x + 8, t + 108, 294, false, () -> d.shPos = (d.shPos + 1) % 3);
+                slider("Wielkość %", t + 130, d.shScale, 60, 180, v -> d.shScale = v);
+                slider("Krycie tła %", t + 156, d.shAlpha, 30, 100, v -> d.shAlpha = v);
+                button("Przywróć domyślne", x + 80, t + 184, 150, false, () -> {
+                    d.shNames = false; d.shBorder = true; d.shScale = 100; d.shAlpha = 90; d.shPos = 0;
+                });
             } else if (page.equals("Motion Blur")) {
                 c.drawCenteredTextWithShadow(textRenderer, Lang.t("Smuga za obrazem przy ruchu"), x + 155, top + 22, 0xFF9090A0);
                 button(d.blur ? "WŁĄCZONE" : "WYŁĄCZONE", x + 80, top + 36, 150, d.blur, () -> d.blur = !d.blur);
@@ -707,7 +728,7 @@ public class MenuScreen extends Screen {
             int cx = x + 5 + i % 4 * 99, cy = top + i / 4 * 76;
             i++;
             boolean on = m.on.getAsBoolean();
-            boolean options = java.util.List.of("Custom HUD", "Czas efektów", "Auto FPS", "Skala interfejsu", "Muzyka", "Licznik CPS", "Licznik totemów").contains(m.name) || m.name.equals("Mniejszy Totem") || m.name.equals("Obrys bloku") || m.name.equals("Motion Blur") || m.name.equals("Mały Ogień") || m.name.equals("Armor HUD") || m.name.equals("Hitboxy") || m.name.equals("Klawisze WASD");
+            boolean options = java.util.List.of("Podgląd shulkera", "Custom HUD", "Czas efektów", "Auto FPS", "Skala interfejsu", "Muzyka", "Licznik CPS", "Licznik totemów").contains(m.name) || m.name.equals("Mniejszy Totem") || m.name.equals("Obrys bloku") || m.name.equals("Motion Blur") || m.name.equals("Mały Ogień") || m.name.equals("Armor HUD") || m.name.equals("Hitboxy") || m.name.equals("Klawisze WASD");
             round(cx, cy, 96, 72, on ? Config.accent() : 0xFF44444F);
             if (over(cx, cy, 96, 72)) c.drawBorder(cx - 2, cy - 2, 100, 76, 0xFFFFFFFF);
             round(cx + 1, cy + 1, 94, 70, over(cx, cy, 96, 72) ? 0xFF2A2A34 : 0xFF1E1E26);

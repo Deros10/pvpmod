@@ -14,14 +14,7 @@ public class HudEditScreen extends Screen {
     protected void init() {
         var d = Config.data;
         int cx = width / 2, cy = height / 2;
-        addDrawableChild(new net.minecraft.client.gui.widget.SliderWidget(cx - 100, cy + 22, 200, 20,
-                Text.literal(Lang.t("Wielkość %") + ": " + d.esize[i]), (d.esize[i] - 40) / 210.0) {
-            @Override
-            protected void updateMessage() { setMessage(Text.literal(Lang.t("Wielkość %") + ": " + d.esize[i])); }
-
-            @Override
-            protected void applyValue() { d.esize[i] = 40 + (int) Math.round(value * 210); }
-        });
+        addDrawableChild(new Ui.Slider(cx - 100, cy + 22, 200, "Wielkość %", d.esize[i], 40, 250, v -> d.esize[i] = v));
         button(d.noBg[i] ? "Tło: NIE" : "Tło: TAK", cx - 100, cy + 46, 98, () -> d.noBg[i] = !d.noBg[i]);
         button(d.noShadow[i] ? "Cień: NIE" : "Cień: TAK", cx + 2, cy + 46, 98, () -> d.noShadow[i] = !d.noShadow[i]);
         button("Domyślne", cx - 100, cy + 70, 98, () -> { d.ex[i] = -1; d.ey[i] = -1; d.esize[i] = 100; d.noBg[i] = false; d.noShadow[i] = false; });
@@ -29,10 +22,10 @@ public class HudEditScreen extends Screen {
     }
 
     private void button(String text, int x, int y, int w, Runnable click) {
-        addDrawableChild(net.minecraft.client.gui.widget.ButtonWidget.builder(Text.literal(Lang.t(text)), b -> {
+        addDrawableChild(new Ui.Button(x, y, w, text, () -> {
             click.run();
             if (client.currentScreen == this) clearAndInit();
-        }).dimensions(x, y, w, 20).build());
+        }));
     }
 
     @Override
@@ -40,7 +33,8 @@ public class HudEditScreen extends Screen {
         last = c;
         Elements.draw(c, client, i);
         var d = Config.data;
-        c.drawCenteredTextWithShadow(textRenderer, Lang.t("Przeciągnij element myszką w dowolne miejsce"), width / 2, height / 2 + 6, 0xFFFFFFFF);
+        c.drawCenteredTextWithShadow(textRenderer, Lang.t("Przeciągnij element myszką"), width / 2, height / 2 + 5, 0xFFB0B0BA);
+        Ui.panel(c, width / 2 - 112, height / 2 - 6, 224, 104);
         for (var child : children()) ((net.minecraft.client.gui.widget.ClickableWidget) child).render(c, mx, my, delta);
     }
 

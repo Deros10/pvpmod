@@ -17,6 +17,8 @@ public class Config {
         public boolean cpuParticles = false, cpuArrows = false;
         public boolean[] noBg = new boolean[6], noShadow = new boolean[6];
         public int zoomPower = 4, zoomSpeed = 14, zoomStep = 1, keysScale = 100;
+        public boolean shNames = false, shBorder = true;
+        public int shScale = 100, shAlpha = 90, shPos = 0;
         public boolean fancy = true, combat = false, combatParticles = true, combatAnim = true, combatClutter = true, combatText = true;
         public boolean autoFps = false;
         public int infoX = 0, infoY = 0, logHidden = 0;
