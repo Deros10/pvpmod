@@ -1,12 +1,1 @@
-NOWE
-Wybór teł menu
-Ultra FPS
-Shulker ze zwykłym oknem z gry
-Dłuższy pasek Szukaj
 
-Aktualizacja 8
-Nowa nazwa FaronBoost i logo
-Zakładka Walka
-
-Aktualizacja 7
-Custom HUD w jednym edytorze
