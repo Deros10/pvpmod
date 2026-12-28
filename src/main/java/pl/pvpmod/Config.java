@@ -23,7 +23,8 @@ public class Config {
         public boolean[] noBg = new boolean[7], noShadow = new boolean[7];
         public int zoomPower = 4, zoomSpeed = 14, zoomStep = 1, keysScale = 100;
         public java.util.List<Macro> macros = new java.util.ArrayList<>();
-        public boolean invHud = false;
+        public boolean invHud = false, invHide = false;
+        public int invLayout = 0, invStyle = 0, animType = 0;
         public int style = 0;
         public boolean autoSprint = false, shShift = false, shEmpty = false, shCount = false;
         public int shX = 0, shY = 0;

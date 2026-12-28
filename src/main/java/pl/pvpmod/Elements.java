@@ -49,7 +49,7 @@ public class Elements {
     }
 
     private static int width(MinecraftClient mc, int i) {
-        if (i == 6) return 166;
+        if (i == 6) return new int[]{9, 3, 27}[Config.data.invLayout] * 18 + 4;
         if (i == 2) return 180;
         if (i == 5) return Math.max(1, EffectTimer.count(mc)) * 25;
         int w = 0;
@@ -57,7 +57,7 @@ public class Elements {
         return w + (i == 2 ? 36 : 12);
     }
 
-    private static int height(MinecraftClient mc, int i) { return i == 6 ? 58 : i == 2 ? 30 : i == 5 ? 24 : 17; }
+    private static int height(MinecraftClient mc, int i) { return i == 6 ? new int[]{3, 9, 1}[Config.data.invLayout] * 18 + 4 : i == 2 ? 30 : i == 5 ? 24 : 17; }
 
     // zwraca {x, y, szerokość, wysokość}
     public static int[] box(DrawContext c, MinecraftClient mc, int i) {
@@ -80,11 +80,17 @@ public class Elements {
         m.scale(s, s, 1);
         var d = Config.data;
         if (i == 6) {
-            if (!d.noBg[i]) c.fill(0, 0, 166, 58, 0x90101014);
+            int cols = new int[]{9, 3, 27}[d.invLayout], rows = 27 / cols;
+            int w6 = cols * 18 + 4, h6 = rows * 18 + 4;
+            // style: 0 ciemny, 1 jak w grze, 2 motyw
+            if (!d.noBg[i]) c.fill(0, 0, w6, h6, d.invStyle == 1 ? 0xFFC6C6C6 : d.invStyle == 2 ? 0x90000000 | Config.accent() & 0xFFFFFF : 0x90101014);
             for (int k = 0; k < 27 && mc.player != null; k++) {
                 var stack = mc.player.getInventory().getStack(9 + k);
-                int ix = 3 + k % 9 * 18, iy = 3 + k / 9 * 18;
-                if (!d.noBg[i]) c.fill(ix - 1, iy - 1, ix + 17, iy + 17, 0x20FFFFFF);
+                if (d.invHide && stack.isEmpty()) continue;
+                // w pionie rzędy ekwipunku stają się kolumnami
+                int col = d.invLayout == 1 ? k / 9 : k % cols, row = d.invLayout == 1 ? k % 9 : k / cols;
+                int ix = 3 + col * 18, iy = 3 + row * 18;
+                if (!d.noBg[i]) c.fill(ix - 1, iy - 1, ix + 17, iy + 17, d.invStyle == 1 ? 0xFF8B8B8B : 0x20FFFFFF);
                 c.drawItem(stack, ix, iy);
                 c.drawStackOverlay(mc.textRenderer, stack, ix, iy);
             }

@@ -252,7 +252,9 @@ public class MenuScreen extends Screen {
             {"Zakładkowe", 0, 0, 0}, {"Kosmos", 0x1B1145, 0x05030F, 5}, {"Zorza", 0x0F766E, 0x1E1B4B, 3}, {"Zachód", 0xF97316, 0x581C87, 0},
             {"Ocean", 0x0369A1, 0x04121F, 4}, {"Zima", 0x64748B, 0x0F172A, 1}, {"Lawa", 0x991B1B, 0x1A0505, 0}, {"Las", 0x166534, 0x03130A, 0},
             {"Neon", 0x701A75, 0x0B0620, 2}, {"Sakura", 0xDB2777, 0x3B0A24, 1}, {"Matrix", 0x052E16, 0x000000, 2}, {"Złoto", 0xA16207, 0x1C1302, 5},
-            {"Noc", 0x1E293B, 0x020617, 5}, {"Fiolet", 0x6D28D9, 0x17092E, 4}, {"Lód", 0x22D3EE, 0x083344, 1}, {"Czerń", 0x18181B, 0x000000, 9}};
+            {"Noc", 0x1E293B, 0x020617, 5}, {"Fiolet", 0x6D28D9, 0x17092E, 4}, {"Lód", 0x22D3EE, 0x083344, 1}, {"Czerń", 0x18181B, 0x000000, 9},
+            {"Galaktyka", 0x4C1D95, 0x0C0A2A, 5}, {"Arktyka", 0xBAE6FD, 0x1E3A8A, 1}, {"Wulkan", 0xEA580C, 0x200703, 4}, {"Dżungla", 0x4D7C0F, 0x0A1F05, 3},
+            {"Cyber", 0x0891B2, 0x1E0536, 2}, {"Róża", 0x9F1239, 0x14040A, 5}, {"Głębia", 0x1E40AF, 0x020412, 4}, {"Toksyk", 0x65A30D, 0x0B0F02, 0}};
 
     private void background() {
         Object[] bg = BACKGROUNDS[Config.data.bg % BACKGROUNDS.length];
@@ -317,6 +319,13 @@ public class MenuScreen extends Screen {
         hits.add(new Hit(bx, by, w, 18, click, null));
     }
 
+    private void dot(int cx, int cy, int r, int color) {
+        for (int dy = -r; dy <= r; dy++) {
+            int w = (int) Math.round(Math.sqrt(r * r - dy * dy));
+            c.fill(cx - w, cy + dy, cx + w, cy + dy + 1, color);
+        }
+    }
+
     private void header(String name, int by) {
         round(x + 8, by, 294, 14, Config.accent() & 0xFFFFFF | 0x50000000);
         c.drawCenteredTextWithShadow(textRenderer, Lang.t(name), x + 155, by + 3, 0xFFFFFFFF);
@@ -333,7 +342,7 @@ public class MenuScreen extends Screen {
     }
 
     private void slider(String label, int by, int value, int min, int max, IntConsumer set) {
-        round(x + 10, by - 3, 290, 25, 0xFF22222C);
+        round(x + 8, by - 1, 294, 24, 0xFF22222C);
         c.drawTextWithShadow(textRenderer, Lang.t(label) + ": " + value, x + 20, by, 0xFFFFFFFF);
         round(x + 20, by + 12, 270, 6, 0xFF262630);
         int px = 270 * (value - min) / (max - min);
@@ -362,8 +371,17 @@ public class MenuScreen extends Screen {
         var d = Config.data;
         int a = Config.accent();
         hits.clear();
-        float left = Config.data.anim ? Math.max(0, 1 - (System.currentTimeMillis() - opened) / 180f) : 0;
-        y = (height - H) / 2 + (int) (left * left * 40);
+        float left = d.anim ? Math.max(0, 1 - (System.currentTimeMillis() - opened) / 250f) : 0;
+        float ease = left * left;
+        x = (width - W) / 2;
+        y = (height - H) / 2;
+        switch (d.animType) {
+            case 0 -> y += (int) (ease * 60);
+            case 1 -> y -= (int) (ease * 60);
+            case 2 -> x -= (int) (ease * 120);
+            case 3 -> x += (int) (ease * 120);
+            default -> y += (int) (Math.sin(left * Math.PI * 3) * left * 24);
+        }
         if (d.dim) c.fill(0, 0, width, height, 0x90000000);
         for (int i = 6; i > 0; i--) round(x - i, y - i + 3, W + i * 2, H + i * 2, 0x14000000);
         round(x - 1, y - 1, W + 2, H + 2, 0xFF000000 | a);
@@ -494,6 +512,9 @@ public class MenuScreen extends Screen {
                 sw("Włącz modyfikację", top + 36, d.invHud, () -> d.invHud = !d.invHud);
                 slider("Skala %", top + 62, d.esize[6], 50, 200, v -> d.esize[6] = v);
                 header("Wygląd", top + 92);
+                button("Układ: " + new String[]{"poziomy 9×3", "pionowy 3×9", "długi pasek"}[d.invLayout], x + 8, top + 168, 294, false, () -> d.invLayout = (d.invLayout + 1) % 3);
+                button("Kolor tła: " + new String[]{"ciemny", "jak w grze", "motyw"}[d.invStyle], x + 8, top + 188, 294, false, () -> d.invStyle = (d.invStyle + 1) % 3);
+                sw("Ukryj puste pola", top + 208, d.invHide, () -> d.invHide = !d.invHide);
                 sw("Tło", top + 110, !d.noBg[6], () -> d.noBg[6] = !d.noBg[6]);
                 button("Zmień położenie i rozmiar", x + 8, top + 136, 145, false, () -> { d.invHud = true; client.setScreen(new HudEditScreen(6)); });
                 button("Przywróć domyślne", x + 157, top + 136, 145, false, () -> { d.ex[6] = -1; d.ey[6] = -1; d.esize[6] = 100; d.noBg[6] = false; });
@@ -523,19 +544,26 @@ public class MenuScreen extends Screen {
             int k = 0;
             for (int i = 0; i < Config.THEMES.length; i++) {
                 if (i == 5) continue;
-                int n = i, bx = x + 8 + k % 3 * 99, by = top + k / 3 * 34;
+                int n = i, bx = x + 8 + k % 4 * 74, by = top + 20 + k / 4 * 46;
                 k++;
                 int old = d.theme;
                 d.theme = i;
                 int color = Config.accent();
                 d.theme = old;
-                round(bx, by, 96, 31, 0xFF22222C);
-                c.fillGradient(bx + 4, by + 4, bx + 92, by + 17, color, 0xFF000000 | (color >> 1 & 0x7F7F7F));
-                c.drawCenteredTextWithShadow(textRenderer, textRenderer.trimToWidth(Config.THEMES[i], 90), bx + 48, by + 20, 0xFFFFFFFF);
-                if (old == i) c.drawBorder(bx - 1, by - 1, 98, 33, 0xFFFFFFFF);
-                hits.add(new Hit(bx, by, 96, 31, () -> d.theme = n, null));
+                round(bx, by, 72, 43, 0xFF22222C);
+                if (old == i) dot(bx + 36, by + 16, 13, 0xFFFFFFFF);
+                dot(bx + 36, by + 16, 11, color);
+                dot(bx + 32, by + 12, 3, 0x70FFFFFF);
+                float fit = Math.min(0.8f, 66f / textRenderer.getWidth(Config.THEMES[i]));
+                c.getMatrices().push();
+                c.getMatrices().translate(bx + 36, by + 32, 0);
+                c.getMatrices().scale(fit, fit, 1);
+                c.drawCenteredTextWithShadow(textRenderer, Config.THEMES[i], 0, 0, 0xFFFFFFFF);
+                c.getMatrices().pop();
+                hits.add(new Hit(bx, by, 72, 43, () -> d.theme = n, null));
             }
-            int t = top + (k + 2) / 3 * 34 + 8;
+            header("Wybierz kolor", top);
+            int t = top + 26 + (k + 3) / 4 * 46;
             int rgb = 0xFF000000 | d.r << 16 | d.g << 8 | d.b;
             round(x + 8, t, 294, 30, rgb);
             c.drawCenteredTextWithShadow(textRenderer, "Twój kolor  " + String.format("#%06X", rgb & 0xFFFFFF), x + 155, t + 11, 0xFFFFFFFF);
@@ -547,7 +575,7 @@ public class MenuScreen extends Screen {
             for (int i = 0; i < Fonts.NAMES.length; i++) {
                 int n = i;
                 button(Text.literal(Fonts.NAMES[i]).setStyle(Style.EMPTY.withFont(Fonts.id(i))),
-                        x + 3 + i % 3 * 102, top + i / 3 * 20, 100, d.font == i, () -> d.font = n);
+                        x + 8 + i % 3 * 99, top + i / 3 * 20, 96, d.font == i, () -> d.font = n);
             }
         } else if (tab == 6) {
             swatches("Kolor nazw: FPS, XYZ, facing, ping", top, d.nameColor, v -> d.nameColor = v);
@@ -639,29 +667,31 @@ public class MenuScreen extends Screen {
             sw("Dźwięk kliknięcia", top + 38, d.sound, () -> d.sound = !d.sound);
             sw("Animacja otwierania", top + 58, d.anim, () -> d.anim = !d.anim);
             sw("Przyciemniaj tło", top + 78, d.dim, () -> d.dim = !d.dim);
-            slider("Widoczność menu %", top + 98, d.menuAlpha, 40, 100, v -> d.menuAlpha = v);
-            header("Napisy na ekranie", top + 128);
-            sw("Cień napisów", top + 146, d.hudShadow, () -> d.hudShadow = !d.hudShadow);
-            sw("Tło pod napisami", top + 166, d.hudBg, () -> d.hudBg = !d.hudBg);
-            sw("Napisy po prawej stronie", top + 186, d.hudRight, () -> d.hudRight = !d.hudRight);
-            slider("Wielkość napisów %", top + 206, d.hudScale, 50, 200, v -> d.hudScale = v);
-            header("Godzina i dzień", top + 236);
-            sw("Pokaż godzinę", top + 254, d.clock, () -> d.clock = !d.clock);
-            button("Ustaw miejsce godziny", x + 8, top + 274, 294, false, () -> { d.clock = true; client.setScreen(new HudEditScreen(0)); });
-            sw("Pokaż dzień w grze", top + 296, d.day, () -> d.day = !d.day);
-            button("Ustaw miejsce dnia", x + 8, top + 316, 294, false, () -> { d.day = true; client.setScreen(new HudEditScreen(1)); });
-            header("Język / Language", top + 342);
-            button("Polski", x + 8, top + 360, 145, !d.english, () -> d.english = false);
-            button("English", x + 157, top + 360, 145, d.english, () -> d.english = true);
-            sw("Kolorowe tła zakładek", top + 406, d.fancy, () -> d.fancy = !d.fancy);
-            button("Domyślne ustawienia", x + 80, top + 384, 150, false, () -> {
+            button("Animacja: " + new String[]{"z dołu", "z góry", "z lewej", "z prawej", "sprężyna"}[d.animType], x + 8, top + 98, 294, false,
+                    () -> { d.animType = (d.animType + 1) % 5; client.setScreen(new MenuScreen()); });
+            slider("Widoczność menu %", top + 118, d.menuAlpha, 40, 100, v -> d.menuAlpha = v);
+            header("Napisy na ekranie", top + 148);
+            sw("Cień napisów", top + 166, d.hudShadow, () -> d.hudShadow = !d.hudShadow);
+            sw("Tło pod napisami", top + 186, d.hudBg, () -> d.hudBg = !d.hudBg);
+            sw("Napisy po prawej stronie", top + 206, d.hudRight, () -> d.hudRight = !d.hudRight);
+            slider("Wielkość napisów %", top + 226, d.hudScale, 50, 200, v -> d.hudScale = v);
+            header("Godzina i dzień", top + 256);
+            sw("Pokaż godzinę", top + 274, d.clock, () -> d.clock = !d.clock);
+            button("Ustaw miejsce godziny", x + 8, top + 294, 294, false, () -> { d.clock = true; client.setScreen(new HudEditScreen(0)); });
+            sw("Pokaż dzień w grze", top + 316, d.day, () -> d.day = !d.day);
+            button("Ustaw miejsce dnia", x + 8, top + 336, 294, false, () -> { d.day = true; client.setScreen(new HudEditScreen(1)); });
+            header("Język / Language", top + 362);
+            button("Polski", x + 8, top + 380, 145, !d.english, () -> d.english = false);
+            button("English", x + 157, top + 380, 145, d.english, () -> d.english = true);
+            sw("Kolorowe tła zakładek", top + 426, d.fancy, () -> d.fancy = !d.fancy);
+            button("Domyślne ustawienia", x + 80, top + 404, 150, false, () -> {
                 d.rounded = true; d.sound = true; d.anim = true; d.dim = false; d.menuAlpha = 100;
                 d.hudShadow = true; d.hudBg = false; d.hudRight = false; d.hudScale = 100;
             });
         } else if (tab == 18) {
             header("Bindy", top);
-            c.drawCenteredTextWithShadow(textRenderer, Lang.t("Jeden klawisz wysyła komendę lub wiadomość"), x + 155, top + 20, 0xFFB0B0C0);
-            int by = top + 34;
+            c.drawCenteredTextWithShadow(textRenderer, Lang.t("Jeden klawisz wysyła komendę lub wiadomość"), x + 155, top + 40, 0xFFB0B0C0);
+            int by = top + 54;
             for (int i = 0; i < d.macros.size(); i++) {
                 int n = i;
                 var m = d.macros.get(i);
@@ -682,26 +712,27 @@ public class MenuScreen extends Screen {
             header("Styl menu", top);
             for (int i = 0; i < STYLES.length; i++) {
                 int n = i;
-                button((String) STYLES[i][0], x + 8 + i % 3 * 99, top + 18 + i / 3 * 20, 95, d.style == i, () -> d.style = n);
+                button((String) STYLES[i][0], x + 8 + i % 3 * 99, top + 38 + i / 3 * 20, 95, d.style == i, () -> d.style = n);
             }
-            header("Tło menu", top + 102);
+            int bgTop = top + 44 + (STYLES.length + 2) / 3 * 20;
+            header("Tło menu", bgTop);
             for (int i = 0; i < BACKGROUNDS.length; i++) {
-                int n = i, bx = x + 8 + i % 4 * 75, by = top + 122 + i / 4 * 50;
+                int n = i, bx = x + 8 + i % 4 * 75, by = bgTop + 20 + i / 4 * 50;
                 Object[] bg = BACKGROUNDS[i];
-                paint(bx, by, 70, 45, 0xFF000000 | (int) bg[1], 0xFF000000 | (int) bg[2], 0xFFFFFF, i == 0 ? 0 : (int) bg[3]);
-                c.drawBorder(bx - 1, by - 1, 72, 47, d.bg == i ? 0xFFFFFFFF : 0xFF3A3A42);
-                c.drawCenteredTextWithShadow(textRenderer, (String) bg[0], bx + 35, by + 33, 0xFFFFFFFF);
-                hits.add(new Hit(bx, by, 70, 45, () -> { d.bg = n; d.fancy = true; }, null));
+                paint(bx, by, 69, 45, 0xFF000000 | (int) bg[1], 0xFF000000 | (int) bg[2], 0xFFFFFF, i == 0 ? 0 : (int) bg[3]);
+                c.drawBorder(bx - 1, by - 1, 71, 47, d.bg == i ? 0xFFFFFFFF : 0xFF3A3A42);
+                c.drawCenteredTextWithShadow(textRenderer, (String) bg[0], bx + 34, by + 33, 0xFFFFFFFF);
+                hits.add(new Hit(bx, by, 69, 45, () -> { d.bg = n; d.fancy = true; }, null));
                 bottom = Math.max(bottom, by + 48);
             }
         } else if (tab == 16) {
             header("Walka: mniej spadków FPS", top);
-            opt("Tryb walki", "Włącza się sam, gdy bijesz lub obrywasz", top + 20, d.combat, () -> d.combat = !d.combat);
-            opt("Bez cząsteczek w walce", "Krytyki, wybuchy i dym nie zabierają FPS", top + 50, d.combatParticles, () -> d.combatParticles = !d.combatParticles);
-            opt("Bez animacji w walce", "Woda, lawa i ogień stoją w miejscu", top + 80, d.combatAnim, () -> d.combatAnim = !d.combatAnim);
-            opt("Czyste pole walki", "Ukrywa itemy, ramki i stojaki dalej niż 6 kratek", top + 110, d.combatClutter, () -> d.combatClutter = !d.combatClutter);
-            opt("Napis TRYB WALKI", "Widać, kiedy tryb działa", top + 140, d.combatText, () -> d.combatText = !d.combatText);
-            c.drawCenteredTextWithShadow(textRenderer, Lang.t("Po 8 sekundach spokoju wszystko wraca"), x + 155, top + 174, 0xFFB0B0C0);
+            opt("Tryb walki", "Włącza się sam, gdy bijesz lub obrywasz", top + 40, d.combat, () -> d.combat = !d.combat);
+            opt("Bez cząsteczek w walce", "Krytyki, wybuchy i dym nie zabierają FPS", top + 70, d.combatParticles, () -> d.combatParticles = !d.combatParticles);
+            opt("Bez animacji w walce", "Woda, lawa i ogień stoją w miejscu", top + 100, d.combatAnim, () -> d.combatAnim = !d.combatAnim);
+            opt("Czyste pole walki", "Ukrywa itemy, ramki i stojaki dalej niż 6 kratek", top + 130, d.combatClutter, () -> d.combatClutter = !d.combatClutter);
+            opt("Napis TRYB WALKI", "Widać, kiedy tryb działa", top + 160, d.combatText, () -> d.combatText = !d.combatText);
+            c.drawCenteredTextWithShadow(textRenderer, Lang.t("Po 8 sekundach spokoju wszystko wraca"), x + 155, top + 194, 0xFFB0B0C0);
         } else if (tab == 15) {
             Changelog.load(false);
             int by = top;
@@ -729,9 +760,9 @@ public class MenuScreen extends Screen {
         } else if (tab == 14) {
             button("WŁĄCZ WSZYSTKIE BOOSTY", x + 8, top, 220, true, () -> allBoosts(true));
             button("Wyłącz", x + 232, top, 70, false, () -> allBoosts(false));
-            button("Otwórz folder mods (włączanie i wyłączanie)", x + 8, top + 20, 294, false, () -> net.minecraft.util.Util.getOperatingSystem()
+            button("Otwórz folder mods (włączanie i wyłączanie)", x + 8, top + 40, 294, false, () -> net.minecraft.util.Util.getOperatingSystem()
                     .open(net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("mods").toUri()));
-            c.drawCenteredTextWithShadow(textRenderer, Lang.t("Mody innych autorów: zmiany działają po restarcie"), x + 155, top + 40, 0xFF9090A0);
+            c.drawCenteredTextWithShadow(textRenderer, Lang.t("Mody innych autorów: zmiany działają po restarcie"), x + 155, top + 60, 0xFF9090A0);
             String[][] extra = {
                     {"Nvidium", "Więcej FPS na kartach NVIDIA", "nvidium", "nvidium"},
                     {"VMP", "Lepiej przy wielu graczach", "vmp", "vmp-fabric"},
@@ -764,7 +795,7 @@ public class MenuScreen extends Screen {
                     {"Naprawy błędów", "Poprawia błędy gry", "debugify", "debugify"}};
             for (int i = 0; i < extra.length; i++) {
                 String[] e = extra[i];
-                int by = top + 54 + i * 34;
+                int by = top + 74 + i * 34;
                 boolean have = loaded(e[2]);
                 round(x + 8, by, 294, 30, 0xFF22222C);
                 c.drawTextWithShadow(textRenderer, e[0], x + 16, by + 5, 0xFFFFFFFF);
@@ -918,6 +949,7 @@ public class MenuScreen extends Screen {
             if (on) c.fill(cx + 10, cy + 1, cx + 96, cy + 3, 0xFF000000 | rgb);
             if (hover) c.drawBorder(cx, cy, 106, 82, 0x90000000 | rgb);
             round(cx + 37, cy + 7, 32, 30, 0xFF262630);
+            if (on) dot(cx + 53, cy + 22, 13, 0x50000000 | rgb);
             c.drawTexture(net.minecraft.client.render.RenderLayer::getGuiTextured,
                     net.minecraft.util.Identifier.of("pvpmod", "icons/" + icon(m.name) + ".png"), cx + 45, cy + 14, 0, 0, 16, 16, 16, 16);
             String name = Lang.t(m.name);
