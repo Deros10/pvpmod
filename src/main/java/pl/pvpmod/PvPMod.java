@@ -109,7 +109,7 @@ public class PvPMod implements ClientModInitializer {
         ctx.getMatrices().pop();
         y = (int) (y * hs);
         infoHeight = y;
-        if (!(mc.currentScreen instanceof HudEditScreen)) for (int i = 0; i < 6; i++) Elements.draw(ctx, mc, i);
+        if (!(mc.currentScreen instanceof HudEditScreen)) for (int i = 0; i < 7; i++) Elements.draw(ctx, mc, i);
         if (Config.data.armor && !(mc.currentScreen instanceof MoveScreen)) armor(ctx, mc);
         if (Config.data.keys && !(mc.currentScreen instanceof MoveScreen)) {
             int kx = Config.data.keysX, ky = Config.data.keysY;

@@ -7,7 +7,7 @@ import net.minecraft.client.gui.DrawContext;
 public class Elements {
     public static boolean on(int i) {
         var d = Config.data;
-        return i == 0 ? d.clock : i == 1 ? d.day : i == 2 ? d.music : i == 3 ? d.cps : i == 4 ? d.totems : d.effects;
+        return i == 0 ? d.clock : i == 1 ? d.day : i == 2 ? d.music : i == 3 ? d.cps : i == 4 ? d.totems : i == 5 ? d.effects : d.invHud;
     }
 
     public static String text(MinecraftClient mc, int i) {
@@ -49,13 +49,15 @@ public class Elements {
     }
 
     private static int width(MinecraftClient mc, int i) {
+        if (i == 6) return 166;
+        if (i == 2) return 180;
         if (i == 5) return Math.max(1, EffectTimer.count(mc)) * 25;
         int w = 0;
         for (String l : lines(mc, i)) w = Math.max(w, mc.textRenderer.getWidth(l));
         return w + (i == 2 ? 36 : 12);
     }
 
-    private static int height(MinecraftClient mc, int i) { return i == 2 ? 30 : i == 5 ? 24 : 17; }
+    private static int height(MinecraftClient mc, int i) { return i == 6 ? 58 : i == 2 ? 30 : i == 5 ? 24 : 17; }
 
     // zwraca {x, y, szerokość, wysokość}
     public static int[] box(DrawContext c, MinecraftClient mc, int i) {
@@ -77,6 +79,18 @@ public class Elements {
         m.translate(b[0], b[1], 0);
         m.scale(s, s, 1);
         var d = Config.data;
+        if (i == 6) {
+            if (!d.noBg[i]) c.fill(0, 0, 166, 58, 0x90101014);
+            for (int k = 0; k < 27 && mc.player != null; k++) {
+                var stack = mc.player.getInventory().getStack(9 + k);
+                int ix = 3 + k % 9 * 18, iy = 3 + k / 9 * 18;
+                if (!d.noBg[i]) c.fill(ix - 1, iy - 1, ix + 17, iy + 17, 0x20FFFFFF);
+                c.drawItem(stack, ix, iy);
+                c.drawStackOverlay(mc.textRenderer, stack, ix, iy);
+            }
+            m.pop();
+            return;
+        }
         if (i == 5) {
             EffectTimer.draw(c, mc, !d.noBg[i], !d.noShadow[i]);
             m.pop();
@@ -98,8 +112,8 @@ public class Elements {
                         ? 4 + (int) (Math.abs(Math.sin(System.currentTimeMillis() / (170.0 + k * 45) + k)) * 12) : 6;
                 c.fill(7 + k * 5, 23 - bar, 10 + k * 5, 23, 0xFFFFFFFF);
             }
-            c.drawText(mc.textRenderer, l[0], 31, l.length > 1 ? 6 : 11, 0xFFFFFFFF, sh);
-            if (l.length > 1) c.drawText(mc.textRenderer, l[1], 31, 17, 0xFFB8B8C8, sh);
+            c.drawText(mc.textRenderer, mc.textRenderer.trimToWidth(l[0], 144), 31, l.length > 1 ? 6 : 11, 0xFFFFFFFF, sh);
+            if (l.length > 1) c.drawText(mc.textRenderer, mc.textRenderer.trimToWidth(l[1], 144), 31, 17, 0xFFB8B8C8, sh);
         } else {
             for (int k = 0; k < l.length; k++) c.drawText(mc.textRenderer, l[k], 6, 5 + k * 11, 0xFFFFFFFF, sh);
         }

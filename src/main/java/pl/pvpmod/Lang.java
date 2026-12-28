@@ -5,7 +5,24 @@ import java.util.Map;
 
 public class Lang {
     private static final Map<String, String> EN = new HashMap<>();
+    private static final Map<String, String> NICE = Map.ofEntries(
+            Map.entry("Bliskie moby", "Ukryj dalekie moby"),
+            Map.entry("Mało chunków", "Krótki zasięg"),
+            Map.entry("Mała symulacja", "Mniej obliczeń"),
+            Map.entry("Proste światło", "Płaskie światło"),
+            Map.entry("Bez pyłu bloków", "Bez okruchów"),
+            Map.entry("Bez cząstek", "Bez cząsteczek"),
+            Map.entry("Mniej ramek", "Ukryj ramki"),
+            Map.entry("Mniej itemów", "Ukryj dropy"),
+            Map.entry("Mniej stojaków", "Ukryj stojaki"),
+            Map.entry("Mniej obrazów", "Ukryj obrazy"),
+            Map.entry("Dalecy gracze", "Ukryj dalekich graczy"),
+            Map.entry("Bez połysku", "Bez blasku zaklęć"));
     static {
+        EN.put("Bindy", "Binds");
+        EN.put("Płaskie tekstury", "Flat textures");
+        EN.put("FPS w walce", "Combat FPS");
+        EN.put("Zysk FPS: BARDZO DUŻY", "FPS gain: HUGE");
         EN.put("Układ ekranu", "Screen layout");
         EN.put("PvP", "PvP");
         EN.put("Ekran", "Screen");
@@ -277,5 +294,5 @@ public class Lang {
         EN.put("Wypełnienie", "Fill");
         EN.put("Szukaj...", "Search...");
     }
-    public static String t(String pl) { return Config.data.english ? EN.getOrDefault(pl, pl) : pl; }
+    public static String t(String pl) { return Config.data.english ? EN.getOrDefault(pl, pl) : NICE.getOrDefault(pl, pl); }
 }
