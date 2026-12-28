@@ -96,7 +96,7 @@ public class HudScreen extends Screen {
         }
         c.fill(width / 2 - 170, height / 2 - 34, width / 2 + 170, height / 2 + 56, 0xD016161C);
         c.drawBorder(width / 2 - 170, height / 2 - 34, 340, 90, Config.accent());
-        c.drawCenteredTextWithShadow(textRenderer, "Custom HUD", width / 2, height / 2 - 28, Config.accent());
+        c.drawCenteredTextWithShadow(textRenderer, Lang.t("Układ ekranu"), width / 2, height / 2 - 28, Config.accent());
         c.drawCenteredTextWithShadow(textRenderer, Lang.t("Przeciągaj elementy, kółko myszy zmienia rozmiar"), width / 2, height / 2 - 16, 0xFFB0B0C0);
         for (int i = 0; i < 10; i++) {
             String label = i < 9 ? NAMES[i] : "Reset";

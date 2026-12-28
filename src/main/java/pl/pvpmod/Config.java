@@ -24,6 +24,9 @@ public class Config {
         public int zoomPower = 4, zoomSpeed = 14, zoomStep = 1, keysScale = 100;
         public java.util.List<Macro> macros = new java.util.ArrayList<>();
         public int style = 0;
+        public boolean autoSprint = false, shShift = false, shEmpty = false, shCount = false;
+        public int shX = 0, shY = 0;
+        public java.util.List<String> fav = new java.util.ArrayList<>();
         public boolean ultra = false, uAo = true, uShadows = true, uFancy = true;
         public int bg = 0, uView = 12, uSim = 12, uBlend = 2;
         public double uDist = 1.0;
@@ -59,11 +62,13 @@ public class Config {
     public static final String[] THEMES = {"Fiolet", "Ocean", "Las", "Ogień", "Róż", "Własny",
             "Czerwony", "Złoty", "Limonka", "Turkus", "Niebieski", "Biały",
             "Krwisty", "Koral", "Brzoskwinia", "Bursztyn", "Oliwka", "Mięta", "Szmaragd", "Morski",
-            "Błękit", "Szafir", "Indygo", "Lawenda", "Śliwka", "Magenta", "Malina", "Grafit", "Tęcza"};
+            "Błękit", "Szafir", "Indygo", "Lawenda", "Śliwka", "Magenta", "Malina", "Grafit", "Tęcza",
+            "Neon róż", "Neon zieleń", "Lód", "Ogień smoka", "Galaktyka", "Cukierek", "Toksyczny", "Królewski", "Pomarańcza", "Akwamaryn", "Wiśnia", "Srebro"};
     private static final int[] COLORS = {0x9B6CFF, 0x22B8F0, 0x3DDC84, 0xFF6B35, 0xFF5FA2, 0,
             0xE5383B, 0xD9A404, 0x84CC16, 0x14B8A6, 0x3B5BFF, 0x9CA3AF,
             0xB91C1C, 0xFF7F6E, 0xFFAB76, 0xF59E0B, 0x808A2C, 0x6EE7B7, 0x059669, 0x0E7490,
-            0x60A5FA, 0x1D4ED8, 0x6366F1, 0xC4B5FD, 0x7E22CE, 0xD946EF, 0xE11D6A, 0x4B5563, -1};
+            0x60A5FA, 0x1D4ED8, 0x6366F1, 0xC4B5FD, 0x7E22CE, 0xD946EF, 0xE11D6A, 0x4B5563, -1,
+            0xFF2D95, 0x39FF14, 0x9BE7FF, 0xFF4500, 0x7C3AED, 0xFF9ECF, 0xB6E300, 0x4338CA, 0xFF8A00, 0x2DD4BF, 0xBE123C, 0xCBD5E1};
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("pvpmod.json");
     public static Data data = new Data();
 
@@ -92,6 +97,7 @@ public class Config {
                 if (d.noBg == null || d.noBg.length < 6 || d.noShadow == null || d.noShadow.length < 6) { d.noBg = new boolean[6]; d.noShadow = new boolean[6]; }
                 d.zoom = false; d.cpuChests = false; d.cpuParticles = false; d.cpuArrows = false;
                 if (d.macros == null) d.macros = new java.util.ArrayList<>();
+                if (d.fav == null) d.fav = new java.util.ArrayList<>();
                 data = d;
             }
         } catch (Exception ignored) { }

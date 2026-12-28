@@ -58,7 +58,7 @@ public class MenuScreen extends Screen {
         mods.add(new Mod("Mało chunków", 3, Items.GRASS_BLOCK, () -> o.getViewDistance().getValue() <= 6, () -> o.getViewDistance().setValue(o.getViewDistance().getValue() <= 6 ? 12 : 6)));
         mods.add(new Mod("Bliskie moby", 3, Items.ZOMBIE_HEAD, () -> o.getEntityDistanceScaling().getValue() <= 0.5, () -> o.getEntityDistanceScaling().setValue(o.getEntityDistanceScaling().getValue() <= 0.5 ? 1.0 : 0.5)));
         mods.add(new Mod("Bez zniekształceń", 3, Items.ENDER_EYE, () -> o.getDistortionEffectScale().getValue() == 0, () -> o.getDistortionEffectScale().setValue(o.getDistortionEffectScale().getValue() == 0 ? 1.0 : 0.0)));
-        mods.add(new Mod("Custom HUD", 2, Items.FILLED_MAP, () -> true, () -> mc.setScreen(new HudScreen())));
+        mods.add(new Mod("Układ ekranu", 2, Items.FILLED_MAP, () -> true, () -> mc.setScreen(new HudScreen())));
         mods.add(new Mod("Skala interfejsu", 2, Items.PAINTING, () -> d.guiSplit, () -> d.guiSplit = !d.guiSplit));
         mods.add(new Mod("Muzyka", 2, Items.MUSIC_DISC_CAT, () -> d.music, () -> d.music = !d.music));
         mods.add(new Mod("Licznik CPS", 1, Items.WOODEN_SWORD, () -> d.cps, () -> d.cps = !d.cps));
@@ -70,7 +70,7 @@ public class MenuScreen extends Screen {
         mods.add(new Mod("Motion Blur", 2, Items.FEATHER, () -> d.blur, () -> d.blur = !d.blur));
         mods.add(new Mod("Armor HUD", 1, Items.DIAMOND_CHESTPLATE, () -> d.armor, () -> d.armor = !d.armor));
         mods.add(new Mod("Hitboxy", 1, Items.ARMOR_STAND, () -> d.hitbox, () -> d.hitbox = !d.hitbox));
-        mods.add(new Mod("Auto Sprint", 1, Items.DIAMOND_BOOTS, () -> o.getSprintToggled().getValue(), () -> o.getSprintToggled().setValue(!o.getSprintToggled().getValue())));
+        mods.add(new Mod("Auto Sprint", 1, Items.DIAMOND_BOOTS, () -> d.autoSprint, () -> { d.autoSprint = !d.autoSprint; o.getSprintToggled().setValue(false); }));
         mods.add(new Mod("Stałe FOV", 1, Items.SPYGLASS, () -> o.getFovEffectScale().getValue() == 0, () -> o.getFovEffectScale().setValue(o.getFovEffectScale().getValue() == 0 ? 1.0 : 0.0)));
         mods.add(new Mod("Bez przechyłu", 1, Items.SHIELD, () -> o.getDamageTiltStrength().getValue() == 0, () -> o.getDamageTiltStrength().setValue(o.getDamageTiltStrength().getValue() == 0 ? 1.0 : 0.0)));
         mods.add(new Mod("Bez cząstek", 3, Items.BLAZE_POWDER, () -> d.noAll, () -> d.noAll = !d.noAll));
@@ -134,7 +134,7 @@ public class MenuScreen extends Screen {
             java.util.Map.entry("Czas efektów", "Odliczanie czasu na ikonach mikstur"),
             java.util.Map.entry("Podgląd shulkera", "Najedź na shulkera, żeby zobaczyć zawartość"),
             java.util.Map.entry("Auto FPS", "Sam pilnuje, żeby gra nie zwalniała"),
-            java.util.Map.entry("Custom HUD", "Ustaw wszystkie elementy ekranu, gdzie chcesz"),
+            java.util.Map.entry("Układ ekranu", "Ustaw wszystkie elementy ekranu, gdzie chcesz"),
             java.util.Map.entry("Ultra FPS", "Najniższa grafika: zasięg 4, bez cząstek i animacji"),
             java.util.Map.entry("Pajęczyny", "Kolorowy obrys pajęczyn"),
             java.util.Map.entry("Mały Ogień", "Mniejszy ogień na ekranie, gdy się palisz"),
@@ -142,7 +142,7 @@ public class MenuScreen extends Screen {
             java.util.Map.entry("Bez pyłu bloków", "Bez okruchów przy kopaniu bloków"),
             java.util.Map.entry("Armor HUD", "Pokazuje zbroję i jej wytrzymałość"),
             java.util.Map.entry("Hitboxy", "Pokazuje ramki wokół graczy i mobów"),
-            java.util.Map.entry("Auto Sprint", "Klawisz sprintu działa jak przełącznik"),
+            java.util.Map.entry("Auto Sprint", "Sam biegniesz, gdy idziesz do przodu"),
             java.util.Map.entry("Stałe FOV", "Widok nie rozszerza się przy biegu"),
             java.util.Map.entry("Bez przechyłu", "Kamera nie przechyla się po trafieniu"),
             java.util.Map.entry("Klawisze WASD", "Pokazuje wciśnięte klawisze"),
@@ -217,8 +217,8 @@ public class MenuScreen extends Screen {
 
     private void opt(String name, String help, int by, boolean on, Runnable click) {
         round(x + 8, by, 294, 26, over(x + 8, by, 294, 26) ? 0xFF2E2E3A : 0xFF22222C);
-        c.drawTextWithShadow(textRenderer, name, x + 16, by + 4, 0xFFFFFFFF);
-        c.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(help, 245), x + 16, by + 15, 0xFF9090A0);
+        c.drawTextWithShadow(textRenderer, Lang.t(name), x + 16, by + 4, 0xFFFFFFFF);
+        c.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(Lang.t(help), 245), x + 16, by + 15, 0xFF9090A0);
         round(x + 268, by + 7, 26, 12, on ? Config.accent() : 0xFF55555F);
         round(x + (on ? 283 : 269), by + 8, 10, 10, 0xFFFFFFFF);
         hits.add(new Hit(x + 8, by, 294, 26, click, null));
@@ -359,8 +359,8 @@ public class MenuScreen extends Screen {
         round(x, y, W, H, alpha << 24 | (int) STYLES[d.style % STYLES.length][1]);
         c.drawTexture(net.minecraft.client.render.RenderLayer::getGuiTextured, net.minecraft.util.Identifier.of("pvpmod", "icon.png"),
                 x + 6, y + 4, 0, 0, 18, 18, 18, 18);
-        c.drawTextWithShadow(textRenderer, "Faron", x + 28, y + 9, 0xFFFFFFFF);
-        c.drawTextWithShadow(textRenderer, "Boost", x + 28 + textRenderer.getWidth("Faron"), y + 9, a);
+        c.drawTextWithShadow(textRenderer, Lang.t("Faron"), x + 28, y + 9, 0xFFFFFFFF);
+        c.drawTextWithShadow(textRenderer, Lang.t("Boost"), x + 28 + textRenderer.getWidth("Faron"), y + 9, a);
         round(x + W / 2 - 130, y + 5, 260, 16, 0xFF262630);
         c.drawCenteredTextWithShadow(textRenderer, search.isEmpty() ? Lang.t("Szukaj...") : search + "_", x + W / 2, y + 9, search.isEmpty() ? 0xFF808090 : 0xFFFFFFFF);
         button(d.enabled ? "ON" : "OFF", x + W - 48, y + 5, 40, d.enabled, () -> d.enabled = !d.enabled);
@@ -450,8 +450,8 @@ public class MenuScreen extends Screen {
                 for (int i = 0; i < 3; i++) { int n = i; button(looks[i], x + 8 + i * 99, top + 142, 95, d.musicStyle == i, () -> d.musicStyle = n); }
                 button("Przesuń i zmień rozmiar", x + 60, top + 164, 190, false, () -> { d.music = true; client.setScreen(new HudEditScreen(2)); });
             } else if (page.equals("Auto FPS")) {
-                c.drawCenteredTextWithShadow(textRenderer, "Gdy FPS spada, mod zmniejsza zasięg widzenia,", x + 155, top + 22, 0xFF9090A0);
-                c.drawCenteredTextWithShadow(textRenderer, "a gdy FPS wraca, przywraca go z powrotem", x + 155, top + 34, 0xFF9090A0);
+                c.drawCenteredTextWithShadow(textRenderer, Lang.t("Gdy FPS spada, mod zmniejsza zasięg widzenia,"), x + 155, top + 22, 0xFF9090A0);
+                c.drawCenteredTextWithShadow(textRenderer, Lang.t("a gdy FPS wraca, przywraca go z powrotem"), x + 155, top + 34, 0xFF9090A0);
                 sw("Auto FPS", top + 50, d.autoFps, () -> d.autoFps = !d.autoFps);
                 slider("Chcę mieć co najmniej FPS", top + 74, d.autoTarget, 30, 240, v -> d.autoTarget = v);
                 c.drawCenteredTextWithShadow(textRenderer, "Teraz: " + client.getCurrentFps() + " FPS, zasięg " + client.options.getViewDistance().getValue(), x + 155, top + 106, a);
@@ -469,8 +469,13 @@ public class MenuScreen extends Screen {
                 opt("Podgląd shulkera", "Zawartość po najechaniu myszką", t + 18, d.shulker, () -> d.shulker = !d.shulker);
                 opt("Nazwy przedmiotów", "Lista z ilością pod okienkiem", t + 48, d.shNames, () -> d.shNames = !d.shNames);
                 slider("Wielkość %", t + 80, d.shScale, 60, 180, v -> d.shScale = v);
-                button("Przywróć domyślne", x + 80, t + 110, 150, false, () -> {
-                    d.shNames = false; d.shBorder = true; d.shScale = 100; d.shAlpha = 90; d.shPos = 0;
+                sw("Tylko z klawiszem Shift", t + 106, d.shShift, () -> d.shShift = !d.shShift);
+                sw("Pokazuj też puste", t + 126, d.shEmpty, () -> d.shEmpty = !d.shEmpty);
+                sw("Licznik zajętych miejsc", t + 146, d.shCount, () -> d.shCount = !d.shCount);
+                slider("Przesunięcie w bok", t + 172, d.shX, -100, 100, v -> d.shX = v);
+                slider("Przesunięcie góra / dół", t + 198, d.shY, -100, 100, v -> d.shY = v);
+                button("Przywróć domyślne", x + 80, t + 228, 150, false, () -> {
+                    d.shShift = false; d.shEmpty = false; d.shCount = false; d.shX = 0; d.shY = 0; d.shNames = false; d.shBorder = true; d.shScale = 100; d.shAlpha = 90; d.shPos = 0;
                 });
             } else if (page.equals("Motion Blur")) {
                 c.drawCenteredTextWithShadow(textRenderer, Lang.t("Smuga za obrazem przy ruchu"), x + 155, top + 22, 0xFF9090A0);
@@ -498,18 +503,19 @@ public class MenuScreen extends Screen {
             int k = 0;
             for (int i = 0; i < Config.THEMES.length; i++) {
                 if (i == 5) continue;
-                int n = i, bx = x + 3 + k % 4 * 77, by = top + k / 4 * 18;
+                int n = i, bx = x + 8 + k % 3 * 99, by = top + k / 3 * 34;
                 k++;
-                button("", bx, by, 74, false, () -> d.theme = n);
                 int old = d.theme;
                 d.theme = i;
                 int color = Config.accent();
                 d.theme = old;
-                c.fill(bx + 3, by + 3, bx + 13, by + 13, color);
-                c.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(Config.THEMES[i], 58), bx + 16, by + 4, 0xFFFFFFFF);
-                if (old == i) c.drawBorder(bx - 1, by - 1, 76, 18, 0xFFFFFFFF);
+                round(bx, by, 96, 31, 0xFF22222C);
+                c.fillGradient(bx + 4, by + 4, bx + 92, by + 17, color, 0xFF000000 | (color >> 1 & 0x7F7F7F));
+                c.drawCenteredTextWithShadow(textRenderer, textRenderer.trimToWidth(Config.THEMES[i], 90), bx + 48, by + 20, 0xFFFFFFFF);
+                if (old == i) c.drawBorder(bx - 1, by - 1, 98, 33, 0xFFFFFFFF);
+                hits.add(new Hit(bx, by, 96, 31, () -> d.theme = n, null));
             }
-            int t = top + k / 4 * 18 + 8;
+            int t = top + (k + 2) / 3 * 34 + 8;
             int rgb = 0xFF000000 | d.r << 16 | d.g << 8 | d.b;
             round(x + 8, t, 294, 30, rgb);
             c.drawCenteredTextWithShadow(textRenderer, "Twój kolor  " + String.format("#%06X", rgb & 0xFFFFFF), x + 155, t + 11, 0xFFFFFFFF);
@@ -598,8 +604,15 @@ public class MenuScreen extends Screen {
             slider("Przejścia biomów (mniej = więcej FPS)", top + 428, o.getBiomeBlendRadius().getValue(), 0, 7, v -> o.getBiomeBlendRadius().setValue(v));
             slider("Zasięg mobów % (mniej = więcej FPS)", top + 454, (int) Math.round(o.getEntityDistanceScaling().getValue() * 100), 50, 200,
                     v -> o.getEntityDistanceScaling().setValue(v / 25 * 0.25));
-            c.drawCenteredTextWithShadow(textRenderer, "Więcej RAM ustawisz w launcherze (-Xmx4G)", x + 155, top + 484, 0xFF9090A0);
-            bottom = Math.max(bottom, top + 496);
+            c.drawCenteredTextWithShadow(textRenderer, Lang.t("Więcej RAM ustawisz w launcherze (-Xmx4G)"), x + 155, top + 484, 0xFF9090A0);
+            opt("Pełny ekran", "Zwykle daje trochę więcej FPS", top + 498, o.getFullscreen().getValue(),
+                    () -> o.getFullscreen().setValue(!o.getFullscreen().getValue()));
+            opt("Połysk zaklęć", "Fioletowy blask na przedmiotach", top + 526, o.getGlintStrength().getValue() > 0,
+                    () -> o.getGlintStrength().setValue(o.getGlintStrength().getValue() > 0 ? 0.0 : 0.75));
+            opt("Błyski piorunów", "Niebo błyska w czasie burzy", top + 554, !o.getHideLightningFlashes().getValue(),
+                    () -> o.getHideLightningFlashes().setValue(!o.getHideLightningFlashes().getValue()));
+            opt("Rozmycie w menu", "Wyłącz, żeby menu nie zacinało", top + 582, o.getMenuBackgroundBlurriness().getValue() > 0,
+                    () -> o.getMenuBackgroundBlurriness().setValue(o.getMenuBackgroundBlurriness().getValue() > 0 ? 0 : 5));
         } else if (tab == 12) {
             header("Menu", top);
             sw("Zaokrąglone rogi", top + 18, d.rounded, () -> d.rounded = !d.rounded);
@@ -627,7 +640,7 @@ public class MenuScreen extends Screen {
             });
         } else if (tab == 18) {
             header("Skróty klawiszowe", top);
-            c.drawCenteredTextWithShadow(textRenderer, "Jeden klawisz wysyła komendę lub wiadomość", x + 155, top + 20, 0xFFB0B0C0);
+            c.drawCenteredTextWithShadow(textRenderer, Lang.t("Jeden klawisz wysyła komendę lub wiadomość"), x + 155, top + 20, 0xFFB0B0C0);
             int by = top + 34;
             for (int i = 0; i < d.macros.size(); i++) {
                 int n = i;
@@ -668,7 +681,7 @@ public class MenuScreen extends Screen {
             opt("Bez animacji w walce", "Woda, lawa i ogień stoją w miejscu", top + 80, d.combatAnim, () -> d.combatAnim = !d.combatAnim);
             opt("Czyste pole walki", "Ukrywa itemy, ramki i stojaki dalej niż 6 kratek", top + 110, d.combatClutter, () -> d.combatClutter = !d.combatClutter);
             opt("Napis TRYB WALKI", "Widać, kiedy tryb działa", top + 140, d.combatText, () -> d.combatText = !d.combatText);
-            c.drawCenteredTextWithShadow(textRenderer, "Po 8 sekundach spokoju wszystko wraca", x + 155, top + 174, 0xFFB0B0C0);
+            c.drawCenteredTextWithShadow(textRenderer, Lang.t("Po 8 sekundach spokoju wszystko wraca"), x + 155, top + 174, 0xFFB0B0C0);
         } else if (tab == 15) {
             Changelog.load(false);
             int by = top;
@@ -676,7 +689,7 @@ public class MenuScreen extends Screen {
             if (java.nio.file.Files.exists(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("pvpmod-owner.txt"))) {
                 button("WYCZYŚĆ HISTORIĘ", x + 8, by, 220, true, () -> net.minecraft.util.Util.getOperatingSystem().open(Changelog.EDIT));
                 button("Odśwież", x + 232, by, 70, false, () -> Changelog.load(true));
-                c.drawCenteredTextWithShadow(textRenderer, "Na GitHubie usuń tekst i kliknij Commit changes", x + 155, by + 20, 0xFF9090A0);
+                c.drawCenteredTextWithShadow(textRenderer, Lang.t("Na GitHubie usuń tekst i kliknij Commit changes"), x + 155, by + 20, 0xFF9090A0);
                 by += 36;
             }
             var log = Changelog.entries;
@@ -698,7 +711,7 @@ public class MenuScreen extends Screen {
             button("Wyłącz", x + 232, top, 70, false, () -> allBoosts(false));
             button("Otwórz folder mods (włączanie i wyłączanie)", x + 8, top + 20, 294, false, () -> net.minecraft.util.Util.getOperatingSystem()
                     .open(net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("mods").toUri()));
-            c.drawCenteredTextWithShadow(textRenderer, "Mody innych autorów: zmiany działają po restarcie", x + 155, top + 40, 0xFF9090A0);
+            c.drawCenteredTextWithShadow(textRenderer, Lang.t("Mody innych autorów: zmiany działają po restarcie"), x + 155, top + 40, 0xFF9090A0);
             String[][] extra = {
                     {"Sodium", "Największy zysk FPS", "sodium", "sodium"},
                     {"Lithium", "Szybsza logika gry", "lithium", "lithium"},
@@ -860,31 +873,58 @@ public class MenuScreen extends Screen {
             banner(x + 202, top, "Ultra FPS", "Zysk: BARDZO DUŻY", Items.NETHER_STAR, d.ultra, () -> ultra(!d.ultra));
             top += 82;
         }
+        var list = new ArrayList<Mod>();
         for (Mod m : mods) {
             if (tab == 3 && search.isEmpty() && (m.name.equals("FPS Boost") || m.name.equals("Ultra FPS"))) continue;
-            if (tab != 0 && m.cat != tab || !m.name.toLowerCase(Locale.ROOT).contains(search.toLowerCase(Locale.ROOT))) continue;
-            int cx = x + 5 + i % 4 * 99, cy = top + i / 4 * 76;
+            if (tab != 0 && m.cat != tab || !(m.name + " " + Lang.t(m.name)).toLowerCase(Locale.ROOT).contains(search.toLowerCase(Locale.ROOT))) continue;
+            list.add(m);
+        }
+        var fav = Config.data.fav;
+        list.sort(java.util.Comparator.comparing(m -> !fav.contains(m.name)));
+        for (Mod m : list) {
+            int cx = x + 5 + i % 4 * 99, cy = top + i / 4 * 82;
             i++;
-            boolean on = m.on.getAsBoolean();
-            boolean options = java.util.List.of("Podgląd shulkera", "Custom HUD", "Czas efektów", "Auto FPS", "Skala interfejsu", "Muzyka", "Licznik CPS", "Licznik totemów").contains(m.name) || m.name.equals("Mniejszy Totem") || m.name.equals("Obrys bloku") || m.name.equals("Motion Blur") || m.name.equals("Mały Ogień") || m.name.equals("Armor HUD") || m.name.equals("Hitboxy") || m.name.equals("Klawisze WASD");
-            round(cx, cy, 96, 72, on ? Config.accent() : 0xFF44444F);
-            if (over(cx, cy, 96, 72)) c.drawBorder(cx - 2, cy - 2, 100, 76, 0xFFFFFFFF);
-            round(cx + 1, cy + 1, 94, 70, over(cx, cy, 96, 72) ? 0xFF2A2A34 : 0xFF1E1E26);
-            round(cx + 33, cy + 4, 30, 28, 0xFF262630);
-            c.drawItem(new ItemStack(m.icon), cx + 40, cy + 10);
-            c.drawCenteredTextWithShadow(textRenderer, Lang.t(m.name), cx + 48, cy + 35, 0xFFFFFFFF);
-            round(cx + 5, cy + 52, 86, 15, on ? Config.accent() : 0xFF44444F);
-            c.drawCenteredTextWithShadow(textRenderer, Lang.t(on ? "WŁĄCZONE" : "WYŁĄCZONE"), cx + 48, cy + 56, 0xFFFFFFFF);
-            if (options) c.drawTextWithShadow(textRenderer, "≡", cx + 83, cy + 5, 0xFFFFFFFF);
-            hits.add(new Hit(cx, cy, 96, 50, options ? () -> open(m.name) : m.flip, null));
-            hits.add(new Hit(cx, cy + 50, 96, 22, m.flip, null));
-            if (over(cx, cy, 96, 72) && my > y + 26) { tip = HELP.getOrDefault(m.name, "") + (options ? " (kliknij kartę: opcje)" : ""); gain = GAIN.get(m.name); tipName = m.name; }
-            bottom = Math.max(bottom, cy + 74);
+            boolean on = m.on.getAsBoolean(), liked = fav.contains(m.name), hover = over(cx, cy, 96, 78);
+            boolean options = java.util.List.of("Podgląd shulkera", "Układ ekranu", "Czas efektów", "Auto FPS", "Skala interfejsu", "Muzyka", "Licznik CPS", "Licznik totemów").contains(m.name) || m.name.equals("Mniejszy Totem") || m.name.equals("Obrys bloku") || m.name.equals("Motion Blur") || m.name.equals("Mały Ogień") || m.name.equals("Armor HUD") || m.name.equals("Hitboxy") || m.name.equals("Klawisze WASD");
+            round(cx, cy, 96, 78, hover ? 0xFF2A2A34 : 0xFF1E1E26);
+            if (hover) c.drawBorder(cx, cy, 96, 78, 0x60FFFFFF);
+            String tag = m.cat == 1 ? "PvP" : m.cat == 2 ? "Ekran" : m.cat == 3 ? "FPS" : "Serwer";
+            c.getMatrices().push();
+            c.getMatrices().translate(cx + 6, cy + 6, 0);
+            c.getMatrices().scale(0.7f, 0.7f, 1);
+            c.drawTextWithShadow(textRenderer, Lang.t(tag), 0, 0, 0xFF808094);
+            c.getMatrices().pop();
+            c.drawTextWithShadow(textRenderer, liked ? "❤" : "♡", cx + 83, cy + 5, liked ? 0xFFFF5577 : 0xFF808094);
+            round(cx + 34, cy + 10, 28, 26, 0xFF262630);
+            c.drawItem(new ItemStack(m.icon), cx + 40, cy + 15);
+            String name = Lang.t(m.name);
+            float fit = Math.min(1f, 90f / textRenderer.getWidth(name));
+            c.getMatrices().push();
+            c.getMatrices().translate(cx + 48, cy + 42, 0);
+            c.getMatrices().scale(fit, fit, 1);
+            c.drawCenteredTextWithShadow(textRenderer, name, 0, 0, 0xFFFFFFFF);
+            c.getMatrices().pop();
+            int bw = options ? 68 : 86, rgb = Config.accent() & 0xFFFFFF;
+            plain(cx + 5, cy + 57, bw, 16, on ? 0xB0000000 | rgb : 0x30FFFFFF);
+            plain(cx + 6, cy + 58, bw - 2, 14, on ? 0xD0101418 : 0xFF2C2C36);
+            if (on) plain(cx + 6, cy + 58, bw - 2, 14, 0x38000000 | rgb);
+            String state = Lang.t(on ? "WŁĄCZONE" : "WYŁĄCZONE");
+            c.drawCenteredTextWithShadow(textRenderer, textRenderer.trimToWidth(state, bw - 4), cx + 5 + bw / 2, cy + 61, on ? 0xFF000000 | rgb : 0xFF9090A0);
+            hits.add(new Hit(cx + 80, cy, 16, 17, () -> { if (!fav.remove(m.name)) fav.add(m.name); }, null));
+            if (options) {
+                round(cx + 75, cy + 57, 16, 16, 0xFF262630);
+                c.drawCenteredTextWithShadow(textRenderer, Lang.t("⚙"), cx + 83, cy + 61, 0xFFD0D0DC);
+                hits.add(new Hit(cx + 75, cy + 57, 16, 16, () -> open(m.name), null));
+            }
+            if (options) hits.add(new Hit(cx + 5, cy + 57, bw, 16, m.flip, null));
+            hits.add(new Hit(cx, cy, 96, 78, options ? () -> open(m.name) : m.flip, null));
+            if (hover && my > y + 26) { tip = HELP.getOrDefault(m.name, ""); gain = GAIN.get(m.name); tipName = m.name; }
+            bottom = Math.max(bottom, cy + 80);
         }
     }
 
     private void open(String name) {
-        if (name.equals("Custom HUD")) { client.setScreen(new HudScreen()); return; }
+        if (name.equals("Układ ekranu")) { client.setScreen(new HudScreen()); return; }
         if (name.equals("Skala interfejsu")) { client.setScreen(new ScaleScreen()); return; }
         if (name.equals("Czas efektów")) { Config.data.effects = true; client.setScreen(new HudEditScreen(5)); return; }
         if (name.equals("Licznik CPS")) { Config.data.cps = true; client.setScreen(new HudEditScreen(3)); return; }

@@ -13,10 +13,11 @@ public class ShulkerPreview {
 
     private static List<String> names(List<ItemStack> items) {
         List<String> out = new ArrayList<>();
+        if (Config.data.shCount) out.add(items.stream().filter(i -> !i.isEmpty()).count() + " / 27");
         if (!Config.data.shNames) return out;
         for (ItemStack s : items) {
             if (s.isEmpty()) continue;
-            if (out.size() == 6) { out.add("..."); break; }
+            if (out.size() == 7) { out.add("..."); break; }
             out.add(s.getCount() + "x " + s.getName().getString());
         }
         return out;

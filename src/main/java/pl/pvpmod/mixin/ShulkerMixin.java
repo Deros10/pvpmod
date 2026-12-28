@@ -24,10 +24,13 @@ public class ShulkerMixin {
         if (content == null) return;
         DefaultedList<ItemStack> items = DefaultedList.ofSize(27, ItemStack.EMPTY);
         content.copyTo(items);
-        if (items.stream().allMatch(ItemStack::isEmpty)) return;
+        if (!Config.data.shEmpty && items.stream().allMatch(ItemStack::isEmpty)) return;
+        if (Config.data.shShift && !net.minecraft.client.gui.screen.Screen.hasShiftDown()) return;
         int w = pl.pvpmod.ShulkerPreview.width(), h = pl.pvpmod.ShulkerPreview.height(items);
         int x = mx + 12, y = my - 12;
         if (x + w > c.getScaledWindowWidth() - 4) x = mx - w - 12;
+        x += Config.data.shX;
+        y += Config.data.shY;
         x = Math.max(2, Math.min(x, c.getScaledWindowWidth() - w - 2));
         y = Math.max(2, Math.min(y, c.getScaledWindowHeight() - h - 2));
         pl.pvpmod.ShulkerPreview.draw(c, x, y, items, focusedSlot.getStack().getName().getString());

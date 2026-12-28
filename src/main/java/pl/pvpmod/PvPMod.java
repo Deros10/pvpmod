@@ -44,6 +44,11 @@ public class PvPMod implements ClientModInitializer {
             if (++ticks % 10 == 0) scan(mc);
             Effects.tick(mc);
             Macros.tick(mc);
+            var p = mc.player;
+            if (p != null && Config.data.enabled && Config.data.autoSprint && mc.currentScreen == null
+                    && mc.options.forwardKey.isPressed() && !p.isSneaking() && !p.isUsingItem() && !p.horizontalCollision
+                    && (p.getHungerManager().getFoodLevel() > 6 || p.getAbilities().allowFlying))
+                p.setSprinting(true);
             Elements.tick(mc);
         });
         WorldRenderEvents.AFTER_TRANSLUCENT.register(this::outline);
