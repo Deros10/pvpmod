@@ -1,11 +1,1 @@
-NOWE
-Nazwa FaronBoost i nowe logo
-Nowe ustawienia podglądu shulkera
-Ładniejsze okna edycji
 
-Aktualizacja 7
-Zakładka Walka i nowe tła
-Więcej modów w Dodatkach
-
-Aktualizacja 6
-Custom HUD w jednym edytorze
