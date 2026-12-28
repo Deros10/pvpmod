@@ -37,7 +37,10 @@ public class PvPMod implements ClientModInitializer {
         KeyBinding particles = key("particles", GLFW.GLFW_KEY_UNKNOWN);
 
 
+        Zoom.key = key("zoom", GLFW.GLFW_KEY_C);
+
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            Zoom.tick(mc);
             while (menu.wasPressed()) mc.setScreen(new MenuScreen());
             while (web.wasPressed()) { Config.data.web = !Config.data.web; Config.save(); }
             while (particles.wasPressed()) { Config.data.noParticles = !Config.data.noParticles; Config.save(); }
@@ -87,6 +90,7 @@ public class PvPMod implements ClientModInitializer {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (!Config.data.enabled || mc.player == null || mc.options.hudHidden) return;
         int y = 2;
+        Zoom.hud(ctx, mc);
         if (Config.fighting() && Config.data.combatText)
             ctx.drawCenteredTextWithShadow(mc.textRenderer, "⚔ TRYB WALKI", ctx.getScaledWindowWidth() / 2, 4, 0xFFFF5555);
         if (Config.data.cross && mc.options.getPerspective().isFirstPerson()) crosshair(ctx);

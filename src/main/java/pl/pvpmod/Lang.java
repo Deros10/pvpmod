@@ -6,6 +6,9 @@ import java.util.Map;
 public class Lang {
     private static final Map<String, String> EN = new HashMap<>();
     private static final Map<String, String> NICE = Map.ofEntries(
+            Map.entry("Mały Ogień", "Wielkość Ognia"),
+            Map.entry("Czas efektów", "Widoczność efektów"),
+            Map.entry("Koordynaty", "Współrzędne"),
             Map.entry("Bliskie moby", "Ukryj dalekie moby"),
             Map.entry("Mało chunków", "Krótki zasięg"),
             Map.entry("Mała symulacja", "Mniej obliczeń"),

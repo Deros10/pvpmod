@@ -14,13 +14,12 @@ public class Zoom {
                 && (Config.data.zoomToggle ? toggled : key.isPressed());
     }
 
-    private static float target() { return active() ? Math.max(1.5f, Config.data.zoomPower + extra) : 1; }
-
     public static float apply(float fov) {
         long now = System.nanoTime();
         float dt = Math.min(0.1f, (now - last) / 1_000_000_000f);
         last = now;
-        level = Config.data.zoomSmooth ? level + (target() - level) * Math.min(1, dt * Config.data.zoomSpeed) : target();
+        float target = active() ? Math.max(1.5f, Config.data.zoomPower + extra) : 1;
+        level = Config.data.zoomSmooth ? level + (target - level) * Math.min(1, dt * Config.data.zoomSpeed) : target;
         return fov / level;
     }
 
@@ -35,18 +34,11 @@ public class Zoom {
     }
 
     public static void hud(net.minecraft.client.gui.DrawContext c, MinecraftClient mc) {
-        if (level < 1.05f) return;
+        if (!active()) return;
         int w = c.getScaledWindowWidth(), h = c.getScaledWindowHeight();
-        float f = Math.min(1, (level - 1) / 2);
         if (Config.data.zoomFrame)
-            for (int i = 0; i < 24; i++) {
-                int col = (int) ((24 - i) * 5 * f) << 24;
-                c.fill(i, i, w - i, i + 1, col);
-                c.fill(i, h - i - 1, w - i, h - i, col);
-                c.fill(i, i + 1, i + 1, h - i - 1, col);
-                c.fill(w - i - 1, i + 1, w - i, h - i - 1, col);
-            }
-        if (Config.data.zoomText && active())
+            for (int i = 0; i < 20; i++) c.drawBorder(i, i, w - 2 * i, h - 2 * i, (20 - i) * 5 << 24);
+        if (Config.data.zoomText)
             c.drawCenteredTextWithShadow(mc.textRenderer, String.format("%.1fx", level), w / 2, h / 2 + 18, 0xFFFFFFFF);
     }
 }

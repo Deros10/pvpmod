@@ -18,7 +18,7 @@ public class Config {
         public boolean music = false, cps = false, totems = false, musicArtist = true, musicBars = true;
         public boolean cpuChests = false, srvOrbs = false, srvPaintings = false, srvFalling = false;
         public int musicStyle = 0;
-        public boolean zoom = false, zoomSmooth = true, zoomCinema = false, zoomScroll = true, zoomFrame = true, zoomText = true;
+        public boolean zoom = true, zoomSmooth = true, zoomCinema = false, zoomScroll = true, zoomFrame = true, zoomText = true;
         public boolean cpuParticles = false, cpuArrows = false;
         public boolean[] noBg = new boolean[7], noShadow = new boolean[7];
         public int zoomPower = 4, zoomSpeed = 14, zoomStep = 1, keysScale = 100;
@@ -38,6 +38,7 @@ public class Config {
         public boolean autoFps = false;
         public int infoX = 0, infoY = 0, logHidden = 0;
         public int autoTarget = 60, autoBase = 0;
+        public boolean zoomReady = false;
         public boolean zoomToggle = false, zoomHand = true, effects = false, shulker = true;
         public int[] ex = {-1, -1, -1, -1, -1, -1, -1}, ey = {-1, -1, -1, -1, -1, -1, -1}, esize = {100, 100, 100, 100, 100, 100, 100};
         public int titleScale = 100, actionScale = 100, bossScale = 100;
@@ -97,7 +98,8 @@ public class Config {
             if (d != null) {
                 if (d.ex == null || d.ex.length < 7) { d.ex = new Data().ex; d.ey = new Data().ey; d.esize = new Data().esize; }
                 if (d.noBg == null || d.noBg.length < 7 || d.noShadow == null || d.noShadow.length < 7) { d.noBg = new boolean[7]; d.noShadow = new boolean[7]; }
-                d.zoom = false; d.cpuChests = false; d.cpuParticles = false; d.cpuArrows = false;
+                if (!d.zoomReady) { d.zoom = true; d.zoomFrame = false; d.zoomReady = true; }
+                d.cpuChests = false; d.cpuParticles = false; d.cpuArrows = false;
                 if (d.macros == null) d.macros = new java.util.ArrayList<>();
                 if (d.fav == null) d.fav = new java.util.ArrayList<>();
                 data = d;

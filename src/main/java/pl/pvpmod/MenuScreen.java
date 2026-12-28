@@ -64,6 +64,8 @@ public class MenuScreen extends Screen {
         mods.add(new Mod("Licznik CPS", 1, Items.WOODEN_SWORD, () -> d.cps, () -> d.cps = !d.cps));
         mods.add(new Mod("Licznik totemów", 1, Items.TOTEM_OF_UNDYING, () -> d.totems, () -> d.totems = !d.totems));
         mods.add(new Mod("Maks. jasność", 2, Items.GLOWSTONE, () -> o.getGamma().getValue() >= 1.0, () -> o.getGamma().setValue(o.getGamma().getValue() >= 1.0 ? 0.5 : 1.0)));
+        mods.add(new Mod("Zoom", 1, Items.SPYGLASS, () -> d.zoom, () -> d.zoom = !d.zoom));
+        mods.add(new Mod("Simple Voice Chat", 1, Items.NOTE_BLOCK, () -> loaded("voicechat"), () -> open("Simple Voice Chat")));
         mods.add(new Mod("Inventory HUD", 2, Items.CHEST, () -> d.invHud, () -> d.invHud = !d.invHud));
         mods.add(new Mod("FPS w walce", 3, Items.IRON_SWORD, () -> d.combat, () -> d.combat = !d.combat));
         mods.add(new Mod("Płaskie tekstury", 3, Items.PAPER, () -> o.getMipmapLevels().getValue() == 0, () -> {
@@ -135,7 +137,6 @@ public class MenuScreen extends Screen {
             java.util.Map.entry("Bez kulek XP", "Nie rysuje kulek doświadczenia"),
             java.util.Map.entry("Bez spadających", "Nie rysuje spadającego piasku i żwiru"),
             java.util.Map.entry("Mniej obrazów", "Ukrywa obrazy dalej niż 12 kratek"),
-            java.util.Map.entry("Zoom", "Przybliżenie jak luneta, pod klawiszem C"),
             java.util.Map.entry("Dalekie cząstki", "Nie tworzy cząsteczek dalej niż 16 kratek"),
             java.util.Map.entry("Dalekie pociski", "Nie rysuje strzał dalej niż 24 kratki"),
             java.util.Map.entry("Czas efektów", "Odliczanie czasu na ikonach mikstur"),
@@ -146,6 +147,8 @@ public class MenuScreen extends Screen {
             java.util.Map.entry("Inventory HUD", "Pokazuje ekwipunek na ekranie"),
             java.util.Map.entry("FPS w walce", "Gdy walczysz, chowa to, co zabiera FPS"),
             java.util.Map.entry("Płaskie tekstury", "Wyłącza mipmapy, chwilę przeładowuje grę"),
+            java.util.Map.entry("Zoom", "Przybliżenie pod klawiszem C"),
+            java.util.Map.entry("Simple Voice Chat", "Czat głosowy: otwórz ustawienia, wycisz mikrofon"),
             java.util.Map.entry("Pajęczyny", "Kolorowy obrys pajęczyn"),
             java.util.Map.entry("Mały Ogień", "Mniejszy ogień na ekranie, gdy się palisz"),
             java.util.Map.entry("Bez wybuchów", "Ukrywa cząsteczki wybuchów"),
@@ -518,6 +521,44 @@ public class MenuScreen extends Screen {
                 sw("Tło", top + 110, !d.noBg[6], () -> d.noBg[6] = !d.noBg[6]);
                 button("Zmień położenie i rozmiar", x + 8, top + 136, 145, false, () -> { d.invHud = true; client.setScreen(new HudEditScreen(6)); });
                 button("Przywróć domyślne", x + 157, top + 136, 145, false, () -> { d.ex[6] = -1; d.ey[6] = -1; d.esize[6] = 100; d.noBg[6] = false; });
+            } else if (page.equals("Zoom")) {
+                c.drawCenteredTextWithShadow(textRenderer, Lang.t("Przytrzymaj: ") + Zoom.key.getBoundKeyLocalizedText().getString(), x + 155, top + 20, 0xFF9090A0);
+                sw("Włącz Zoom", top + 34, d.zoom, () -> d.zoom = !d.zoom);
+                slider("Przybliżenie x", top + 58, d.zoomPower, 2, 10, v -> d.zoomPower = v);
+                sw("Płynne przybliżanie", top + 86, d.zoomSmooth, () -> d.zoomSmooth = !d.zoomSmooth);
+                slider("Szybkość", top + 110, d.zoomSpeed, 4, 30, v -> d.zoomSpeed = v);
+                sw("Kółko myszy zmienia zoom", top + 138, d.zoomScroll, () -> d.zoomScroll = !d.zoomScroll);
+                sw("Spokojna (filmowa) kamera", top + 158, d.zoomCinema, () -> d.zoomCinema = !d.zoomCinema);
+                sw("Ukryj rękę", top + 178, d.zoomHand, () -> d.zoomHand = !d.zoomHand);
+                sw("Pokaż, ile przybliżasz", top + 198, d.zoomText, () -> d.zoomText = !d.zoomText);
+                sw("Ciemna ramka", top + 218, d.zoomFrame, () -> d.zoomFrame = !d.zoomFrame);
+                sw("Klik zamiast trzymania", top + 238, d.zoomToggle, () -> d.zoomToggle = !d.zoomToggle);
+                button("Przywróć najlepsze ustawienia", x + 55, top + 262, 200, true, () -> {
+                    d.zoom = true; d.zoomPower = 4; d.zoomSpeed = 14; d.zoomSmooth = true; d.zoomScroll = true; d.zoomStep = 1;
+                    d.zoomCinema = false; d.zoomHand = true; d.zoomText = true; d.zoomFrame = false; d.zoomToggle = false;
+                });
+            } else if (page.equals("Simple Voice Chat")) {
+                if (!loaded("voicechat")) {
+                    c.drawCenteredTextWithShadow(textRenderer, "Najpierw zainstaluj mod Simple Voice Chat", x + 155, top + 26, 0xFFFF9090);
+                    button("Pobierz", x + 80, top + 44, 150, true, () -> net.minecraft.util.Util.getOperatingSystem().open("https://modrinth.com/plugin/simple-voice-chat/versions"));
+                } else {
+                    c.drawCenteredTextWithShadow(textRenderer, "Funkcje i ustawienia moda (serwer musi go mieć)", x + 155, top + 22, 0xFF9090A0);
+                    int by = top + 36;
+                    for (var kb : client.options.allKeys) {
+                        if (!kb.getCategory().contains("voicechat")) continue;
+                        round(x + 8, by, 294, 22, 0xFF22222C);
+                        c.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(Text.translatable(kb.getTranslationKey()).getString(), 150), x + 16, by + 7, 0xFFFFFFFF);
+                        c.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(kb.getBoundKeyLocalizedText().getString(), 55), x + 170, by + 7, 0xFF9090A0);
+                        button(kb.isUnbound() ? "Brak klawisza" : "Uruchom", x + 228, by + 3, 70, false, () -> {
+                            if (kb.isUnbound()) return;
+                            var bound = net.minecraft.client.util.InputUtil.fromTranslationKey(kb.getBoundKeyTranslationKey());
+                            client.setScreen(null);
+                            net.minecraft.client.option.KeyBinding.onKeyPressed(bound);
+                        });
+                        by += 26;
+                        bottom = Math.max(bottom, by);
+                    }
+                }
             } else if (page.equals("Motion Blur")) {
                 c.drawCenteredTextWithShadow(textRenderer, Lang.t("Smuga za obrazem przy ruchu"), x + 155, top + 22, 0xFF9090A0);
                 button(d.blur ? "WŁĄCZONE" : "WYŁĄCZONE", x + 80, top + 36, 150, d.blur, () -> d.blur = !d.blur);
@@ -764,10 +805,13 @@ public class MenuScreen extends Screen {
                     .open(net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("mods").toUri()));
             c.drawCenteredTextWithShadow(textRenderer, Lang.t("Mody innych autorów: zmiany działają po restarcie"), x + 155, top + 60, 0xFF9090A0);
             String[][] extra = {
-                    {"Nvidium", "Więcej FPS na kartach NVIDIA", "nvidium", "nvidium"},
                     {"VMP", "Lepiej przy wielu graczach", "vmp", "vmp-fabric"},
                     {"FastQuit", "Szybsze wychodzenie ze świata", "fastquit", "fastquit"},
                     {"Noisium", "Szybsze generowanie świata", "noisium", "noisium"},
+                    {"Lepsze obrażenia", "Ładniejsze trzęsienie po ciosie", "betterhurtcam", "betterhurtcam"},
+                    {"Paski życia", "Widać serca graczy i mobów", "healthindicators", "health-indicators"},
+                    {"Moje paczki", "Wygodny wybór paczek zasobów", "myresourcepacks", "my-resource-packs"},
+                    {"Szybkie światło", "Szybsze liczenie oświetlenia", "scalablelux", "scalablelux"},
                     {"Sodium", "Największy zysk FPS", "sodium", "sodium"},
                     {"Lithium", "Szybsza logika gry", "lithium", "lithium"},
                     {"FerriteCore", "Zużywa mniej RAM", "ferritecore", "ferrite-core"},
@@ -943,15 +987,15 @@ public class MenuScreen extends Screen {
             int cx = x + 4 + i % 4 * 110, cy = top + i / 4 * 86;
             i++;
             boolean on = m.on.getAsBoolean(), hover = over(cx, cy, 106, 82);
-            boolean options = java.util.List.of("Inventory HUD", "Podgląd shulkera", "Układ ekranu", "Czas efektów", "Auto FPS", "Skala interfejsu", "Muzyka", "Licznik CPS", "Licznik totemów").contains(m.name) || m.name.equals("Mniejszy Totem") || m.name.equals("Obrys bloku") || m.name.equals("Motion Blur") || m.name.equals("Mały Ogień") || m.name.equals("Armor HUD") || m.name.equals("Hitboxy") || m.name.equals("Klawisze WASD");
+            boolean options = java.util.List.of("Zoom", "Simple Voice Chat", "Inventory HUD", "Podgląd shulkera", "Układ ekranu", "Czas efektów", "Auto FPS", "Skala interfejsu", "Muzyka", "Licznik CPS", "Licznik totemów").contains(m.name) || m.name.equals("Mniejszy Totem") || m.name.equals("Obrys bloku") || m.name.equals("Motion Blur") || m.name.equals("Mały Ogień") || m.name.equals("Armor HUD") || m.name.equals("Hitboxy") || m.name.equals("Klawisze WASD");
             int rgb = Config.accent() & 0xFFFFFF;
             round(cx, cy, 106, 82, hover ? 0xFF2A2A34 : 0xFF1E1E26);
             if (on) c.fill(cx + 10, cy + 1, cx + 96, cy + 3, 0xFF000000 | rgb);
             if (hover) c.drawBorder(cx, cy, 106, 82, 0x90000000 | rgb);
             round(cx + 37, cy + 7, 32, 30, 0xFF262630);
-            if (on) dot(cx + 53, cy + 22, 13, 0x50000000 | rgb);
+            if (on) plain(cx + 38, cy + 8, 30, 28, 0x40000000 | rgb);
             c.drawTexture(net.minecraft.client.render.RenderLayer::getGuiTextured,
-                    net.minecraft.util.Identifier.of("pvpmod", "icons/" + icon(m.name) + ".png"), cx + 45, cy + 14, 0, 0, 16, 16, 16, 16);
+                    net.minecraft.util.Identifier.of("pvpmod", "icons/" + ICONS.getOrDefault(m.name, "star") + ".png"), cx + 45, cy + 14, 0, 0, 16, 16, 16, 16);
             String name = Lang.t(m.name);
             float fit = Math.min(1f, 98f / textRenderer.getWidth(name));
             c.getMatrices().push();
@@ -967,7 +1011,8 @@ public class MenuScreen extends Screen {
             c.drawCenteredTextWithShadow(textRenderer, textRenderer.trimToWidth(state, bw - 4), cx + 6 + bw / 2, cy + 64, on ? 0xFFFFFFFF : 0xFFFF9090);
             if (options) {
                 round(cx + 84, cy + 59, 17, 17, 0xFF262630);
-                c.drawCenteredTextWithShadow(textRenderer, "⚙", cx + 93, cy + 64, 0xFFD0D0DC);
+                c.drawTexture(net.minecraft.client.render.RenderLayer::getGuiTextured,
+                        net.minecraft.util.Identifier.of("pvpmod", "icons/gear.png"), cx + 87, cy + 62, 0, 0, 11, 11, 11, 11);
                 hits.add(new Hit(cx + 84, cy + 59, 17, 17, () -> open(m.name), null));
                 hits.add(new Hit(cx + 6, cy + 59, bw, 17, m.flip, null));
             }
@@ -977,25 +1022,65 @@ public class MenuScreen extends Screen {
         }
     }
 
-    private static String icon(String n) {
-        if (n.contains("WASD") || n.contains("Sprint")) return "keyboard";
-        if (n.contains("FOV") || n.contains("Hitbox") || n.contains("jasność") || n.contains("Blur") || n.contains("Obrys") || n.contains("zniekształc") || n.contains("rozmycia") || n.contains("ciemności") || n.contains("Kierunek")) return "eye";
-        if (n.contains("FPS Boost") || n.contains("Ultra") || n.contains("Auto FPS") || n.contains("walce")) return "bolt";
-        if (n.contains("symulacj") || n.contains("Zbroj") || n.contains("animacj") || n.contains("Płaskie") || n.contains("światło")) return "chip";
-        if (n.contains("Skala") || n.contains("Układ") || n.contains("grafik") || n.contains("bujania") || n.contains("przechył") || n.contains("połysku")) return "monitor";
-        if (n.contains("CPS") || n.contains("Totem")) return "sword";
-        if (n.contains("Armor")) return "shield";
-        if (n.contains("Ogień") || n.contains("wybuch") || n.contains("błysk") || n.contains("cząst") || n.contains("pyłu")) return "flame";
-        if (n.contains("chmur") || n.contains("chunk") || n.contains("VSync") || n.contains("limitu")) return "cloud";
-        if (n.contains("efektów") || n.contains("Licznik FPS") || n.contains("Ping")) return "clock";
-        if (n.contains("Muzyka")) return "music";
-        if (n.contains("Inventory") || n.contains("ramek") || n.contains("Pajęczyn") || n.contains("Koordynat")) return "grid";
-        if (n.contains("pociski")) return "target";
-        if (n.contains("gracze") || n.contains("moby") || n.contains("stojak") || n.contains("cieni")) return "person";
-        if (n.contains("shulker") || n.contains("itemów") || n.contains("obraz") || n.contains("skrzyn")) return "box";
-        if (n.contains("efekt")) return "potion";
-        return "bolt";
-    }
+    private static final java.util.Map<String, String> ICONS = java.util.Map.ofEntries(
+            java.util.Map.entry("Pajęczyny", "web"),
+            java.util.Map.entry("Mały Ogień", "flame"),
+            java.util.Map.entry("Bez wybuchów", "blast"),
+            java.util.Map.entry("Bez pyłu bloków", "cube"),
+            java.util.Map.entry("Klawisze WASD", "keys"),
+            java.util.Map.entry("Licznik FPS", "fps"),
+            java.util.Map.entry("Koordynaty", "pin"),
+            java.util.Map.entry("Kierunek", "compass"),
+            java.util.Map.entry("Ping", "ping"),
+            java.util.Map.entry("Licznik CPS", "mouse"),
+            java.util.Map.entry("Licznik totemów", "totem"),
+            java.util.Map.entry("Mniejszy Totem", "totem"),
+            java.util.Map.entry("Auto Sprint", "run"),
+            java.util.Map.entry("Stałe FOV", "focus"),
+            java.util.Map.entry("Maks. jasność", "sun"),
+            java.util.Map.entry("Napisy dźwięków", "sound"),
+            java.util.Map.entry("Bez bujania", "camera"),
+            java.util.Map.entry("Bez przechyłu", "camera"),
+            java.util.Map.entry("Bez chmur", "cloud"),
+            java.util.Map.entry("Bez cieni", "shadow"),
+            java.util.Map.entry("FPS Boost", "bolt"),
+            java.util.Map.entry("Ultra FPS", "star"),
+            java.util.Map.entry("Auto FPS", "gauge"),
+            java.util.Map.entry("Bez cząstek", "particle"),
+            java.util.Map.entry("Bez animacji", "film"),
+            java.util.Map.entry("Dalecy gracze", "player"),
+            java.util.Map.entry("Mniej stojaków", "player"),
+            java.util.Map.entry("Mniej ramek", "frame"),
+            java.util.Map.entry("Mniej obrazów", "frame"),
+            java.util.Map.entry("Mniej itemów", "drop"),
+            java.util.Map.entry("Bez VSync", "wave"),
+            java.util.Map.entry("Bez limitu FPS", "gauge"),
+            java.util.Map.entry("Szybka grafika", "leaf"),
+            java.util.Map.entry("Proste światło", "bulb"),
+            java.util.Map.entry("Mała symulacja", "cpu"),
+            java.util.Map.entry("Mało chunków", "map"),
+            java.util.Map.entry("Bliskie moby", "mob"),
+            java.util.Map.entry("Bez zniekształceń", "wave"),
+            java.util.Map.entry("Bez połysku", "gem"),
+            java.util.Map.entry("Bez błysków", "bolt"),
+            java.util.Map.entry("Bez ciemności", "bulb"),
+            java.util.Map.entry("Bez rozmycia menu", "blur"),
+            java.util.Map.entry("Motion Blur", "blur"),
+            java.util.Map.entry("Muzyka", "music"),
+            java.util.Map.entry("Zegar", "clock"),
+            java.util.Map.entry("Dzień w grze", "day"),
+            java.util.Map.entry("Skala interfejsu", "resize"),
+            java.util.Map.entry("Obrys bloku", "block"),
+            java.util.Map.entry("Armor HUD", "shield"),
+            java.util.Map.entry("Hitboxy", "block"),
+            java.util.Map.entry("Inventory HUD", "grid"),
+            java.util.Map.entry("Zoom", "zoom"),
+            java.util.Map.entry("Czas efektów", "potion"),
+            java.util.Map.entry("Podgląd shulkera", "chest"),
+            java.util.Map.entry("Układ ekranu", "frame"),
+            java.util.Map.entry("Płaskie tekstury", "paper"),
+            java.util.Map.entry("FPS w walce", "shield"),
+            java.util.Map.entry("Simple Voice Chat", "mic"));
 
     private void open(String name) {
         if (name.equals("Układ ekranu")) { client.setScreen(new HudScreen()); return; }
