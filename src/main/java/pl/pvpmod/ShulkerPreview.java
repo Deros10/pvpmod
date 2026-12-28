@@ -26,7 +26,7 @@ public class ShulkerPreview {
 
     public static int height(List<ItemStack> items) {
         int n = names(items).size();
-        return (77 + (n == 0 ? 0 : n * 10 + 4)) * Config.data.shScale / 100;
+        return (67 + (n == 0 ? 0 : n * 10 + 4)) * Config.data.shScale / 100;
     }
 
     public static void draw(DrawContext c, int x, int y, List<ItemStack> items, String title) {
@@ -36,18 +36,18 @@ public class ShulkerPreview {
         m.push();
         m.translate(x, y, 600);
         m.scale(s, s, 1);
-        c.drawTexture(RenderLayer::getGuiTextured, TEXTURE, 0, 0, 0, 0, 176, 71, 256, 256);
-        c.drawTexture(RenderLayer::getGuiTextured, TEXTURE, 0, 71, 0, 160, 176, 6, 256, 256);
-        c.drawText(font, title, 8, 6, 0x404040, false);
+        c.drawTexture(RenderLayer::getGuiTextured, TEXTURE, 0, 0, 0, 0, 176, 7, 256, 256);
+        c.drawTexture(RenderLayer::getGuiTextured, TEXTURE, 0, 7, 0, 17, 176, 54, 256, 256);
+        c.drawTexture(RenderLayer::getGuiTextured, TEXTURE, 0, 61, 0, 160, 176, 6, 256, 256);
         for (int i = 0; i < 27; i++) {
-            int ix = 8 + i % 9 * 18, iy = 18 + i / 9 * 18;
+            int ix = 8 + i % 9 * 18, iy = 8 + i / 9 * 18;
             c.drawItem(items.get(i), ix, iy);
             c.drawStackOverlay(font, items.get(i), ix, iy);
         }
         List<String> names = names(items);
-        if (!names.isEmpty()) c.fill(0, 78, 176, 81 + names.size() * 10, 0xF0100010);
+        if (!names.isEmpty()) c.fill(0, 68, 176, 71 + names.size() * 10, 0xF0100010);
         for (int i = 0; i < names.size(); i++)
-            c.drawTextWithShadow(font, font.trimToWidth(names.get(i), 166), 5, 80 + i * 10, 0xFFFFFFFF);
+            c.drawTextWithShadow(font, font.trimToWidth(names.get(i), 166), 5, 70 + i * 10, 0xFFFFFFFF);
         m.pop();
     }
 }

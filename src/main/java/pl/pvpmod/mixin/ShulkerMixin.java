@@ -26,9 +26,8 @@ public class ShulkerMixin {
         content.copyTo(items);
         if (items.stream().allMatch(ItemStack::isEmpty)) return;
         int w = pl.pvpmod.ShulkerPreview.width(), h = pl.pvpmod.ShulkerPreview.height(items);
-        int x = mx + 10, y = my - h - 8;
-        if (Config.data.shPos == 1) y = my + 56;
-        if (Config.data.shPos == 2) { x = 4; y = 4; }
+        int x = mx + 12, y = my - 12;
+        if (x + w > c.getScaledWindowWidth() - 4) x = mx - w - 12;
         x = Math.max(2, Math.min(x, c.getScaledWindowWidth() - w - 2));
         y = Math.max(2, Math.min(y, c.getScaledWindowHeight() - h - 2));
         pl.pvpmod.ShulkerPreview.draw(c, x, y, items, focusedSlot.getStack().getName().getString());

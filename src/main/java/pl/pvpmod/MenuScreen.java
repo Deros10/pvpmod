@@ -17,7 +17,7 @@ import java.util.function.IntConsumer;
 public class MenuScreen extends Screen {
     private record Mod(String name, int cat, Item icon, BooleanSupplier on, Runnable flip) {}
     private record Hit(int x, int y, int w, int h, Runnable click, IntConsumer drag) {}
-    private static final String[] TABS = {"Mody", "PvP", "Ekran", "FPS", "Motywy", "Czcionki", "Kolor HUD", "Kolory", "ViewModel", "Celownik", "Serwer", "Sprzęt", "Ustawienia", "CPU", "Dodatki", "Changelog", "Walka", "Wygląd", "Skróty"};
+    private static final String[] TABS = {"Mody", "PvP", "Ekran", "FPS", "Motywy", "Czcionki", "Kolor HUD", "Nasycenie Kolorów", "ViewModel", "Celownik", "Serwer", "Sprzęt", "Ustawienia", "CPU", "Dodatki", "Changelog", "Walka", "Wygląd", "Skróty"};
     private static final int W = 520, H = 342;
     private static int tab;
     private static final int[] fpsHistory = new int[48];
@@ -164,7 +164,10 @@ public class MenuScreen extends Screen {
     private static final Object[][] STYLES = {
             {"Nowoczesny", 0x121218, 0x20202A, 0x30303E, 5}, {"Szklany", 0x808090, 0x40FFFFFF, 0x60FFFFFF, 6},
             {"Grafit", 0x1E1F22, 0x2B2D31, 0x3A3D44, 3}, {"Kanciasty", 0x0C0C0E, 0x18181C, 0x26262E, 0},
-            {"Granat", 0x0B1226, 0x17213F, 0x243259, 7}};
+            {"Granat", 0x0B1226, 0x17213F, 0x243259, 7}, {"Różany", 0x1F0B16, 0x351427, 0x4C1D37, 6},
+            {"Miętowy", 0x07201A, 0x0F3329, 0x17483A, 5}, {"Bursztyn", 0x1F1405, 0x33240C, 0x493414, 4},
+            {"OLED", 0x000000, 0x0D0D10, 0x1B1B20, 4}, {"Ametyst", 0x170F2E, 0x261B4A, 0x362868, 8},
+            {"Stalowy", 0x1C2530, 0x2A3644, 0x3A4A5C, 2}, {"Rubin", 0x1C0808, 0x301010, 0x461818, 5}};
 
     private static int skin(int color) {
         Object[] st = STYLES[Config.data.style % STYLES.length];
@@ -179,7 +182,14 @@ public class MenuScreen extends Screen {
     }
 
     private void round(int bx, int by, int w, int h, int color) {
-        color = skin(color);
+        int surface = skin(color);
+        if (surface != color && w >= 20 && h >= 13) {
+            plain(bx, by, w, h, 0x2CFFFFFF);
+            plain(bx + 1, by + 1, w - 2, h - 2, surface);
+        } else plain(bx, by, w, h, surface);
+    }
+
+    private void plain(int bx, int by, int w, int h, int color) {
         int r = Config.data.rounded ? Math.min((int) STYLES[Config.data.style % STYLES.length][4], Math.min(w, h) / 2) : 0;
         for (int i = 0; i < r; i++) {
             int in = r - (int) Math.round(Math.sqrt(r * r - (r - i - 0.5) * (r - i - 0.5)));
@@ -288,6 +298,13 @@ public class MenuScreen extends Screen {
         Config.save();
     }
 
+    private void field(int bx, int by, int w, String text, boolean focus, Runnable click) {
+        plain(bx, by, w, 18, focus ? Config.accent() : over(bx, by, w, 18) ? 0x60FFFFFF : 0x30FFFFFF);
+        plain(bx + 1, by + 1, w - 2, 16, 0xFF0E0E13);
+        c.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(text, w - 12), bx + 6, by + 5, 0xFFE8E8F0);
+        hits.add(new Hit(bx, by, w, 18, click, null));
+    }
+
     private void header(String name, int by) {
         round(x + 8, by, 294, 14, Config.accent() & 0xFFFFFF | 0x50000000);
         c.drawCenteredTextWithShadow(textRenderer, Lang.t(name), x + 155, by + 3, 0xFFFFFFFF);
@@ -304,6 +321,7 @@ public class MenuScreen extends Screen {
     }
 
     private void slider(String label, int by, int value, int min, int max, IntConsumer set) {
+        round(x + 10, by - 3, 290, 25, 0xFF22222C);
         c.drawTextWithShadow(textRenderer, Lang.t(label) + ": " + value, x + 20, by, 0xFFFFFFFF);
         round(x + 20, by + 12, 270, 6, 0xFF262630);
         int px = 270 * (value - min) / (max - min);
@@ -359,7 +377,12 @@ public class MenuScreen extends Screen {
                 boolean sel = tab == t;
                 if (sel || over(x + 6, ry, 100, 13)) round(x + 6, ry, 100, 13, sel ? a & 0xFFFFFF | 0x60000000 : 0xFF2A2A34);
                 if (sel) c.fill(x + 6, ry + 2, x + 8, ry + 11, a);
-                c.drawTextWithShadow(textRenderer, Lang.t(TABS[t]), x + 14, ry + 3, sel ? 0xFFFFFFFF : 0xFFB8B8C8);
+                float fit = Math.min(1f, 90f / textRenderer.getWidth(Lang.t(TABS[t])));
+                c.getMatrices().push();
+                c.getMatrices().translate(x + 13, ry + 3, 0);
+                c.getMatrices().scale(fit, fit, 1);
+                c.drawTextWithShadow(textRenderer, Lang.t(TABS[t]), 0, 0, sel ? 0xFFFFFFFF : 0xFFB8B8C8);
+                c.getMatrices().pop();
                 hits.add(new Hit(x + 6, ry, 100, 13, () -> { tab = t; page = ""; scroll = 0; }, null));
                 row += 14;
             }
@@ -445,10 +468,8 @@ public class MenuScreen extends Screen {
                 header("Ustawienia", t);
                 opt("Podgląd shulkera", "Zawartość po najechaniu myszką", t + 18, d.shulker, () -> d.shulker = !d.shulker);
                 opt("Nazwy przedmiotów", "Lista z ilością pod okienkiem", t + 48, d.shNames, () -> d.shNames = !d.shNames);
-                String[] places = {"Nad kursorem", "Pod kursorem", "Lewy górny róg"};
-                button("Miejsce: " + places[d.shPos], x + 8, t + 78, 294, false, () -> d.shPos = (d.shPos + 1) % 3);
-                slider("Wielkość %", t + 100, d.shScale, 60, 180, v -> d.shScale = v);
-                button("Przywróć domyślne", x + 80, t + 128, 150, false, () -> {
+                slider("Wielkość %", t + 80, d.shScale, 60, 180, v -> d.shScale = v);
+                button("Przywróć domyślne", x + 80, t + 110, 150, false, () -> {
                     d.shNames = false; d.shBorder = true; d.shScale = 100; d.shAlpha = 90; d.shPos = 0;
                 });
             } else if (page.equals("Motion Blur")) {
@@ -611,15 +632,15 @@ public class MenuScreen extends Screen {
             for (int i = 0; i < d.macros.size(); i++) {
                 int n = i;
                 var m = d.macros.get(i);
-                round(x + 8, by, 294, 54, 0xFF22222C);
-                c.drawTextWithShadow(textRenderer, "Skrót #" + (i + 1), x + 16, by + 6, a);
-                button("Usuń", x + 248, by + 3, 48, false, () -> { d.macros.remove(n); edit = capture = -1; });
-                button(edit == i ? m.text + "_" : m.text.isEmpty() ? "Kliknij i wpisz, np. /spawn" : m.text,
-                        x + 14, by + 22, 196, false, () -> { edit = n; capture = -1; });
+                round(x + 8, by, 294, 48, 0xFF22222C);
+                c.drawTextWithShadow(textRenderer, "Skrót #" + (i + 1), x + 16, by + 7, 0xFFFFFFFF);
+                button("✕", x + 280, by + 4, 17, false, () -> { d.macros.remove(n); edit = capture = -1; });
+                field(x + 15, by + 25, 196, edit == i ? m.text + "_" : m.text.isEmpty() ? "Wpisz komendę, np. /spawn" : m.text,
+                        edit == i, () -> { edit = n; capture = -1; });
                 String key = capture == i ? "Naciśnij..." : m.key < 0 ? "Klawisz"
                         : net.minecraft.client.util.InputUtil.Type.KEYSYM.createFromCode(m.key).getLocalizedText().getString();
-                button(key, x + 214, by + 22, 82, capture == i, () -> { capture = n; edit = -1; });
-                by += 60;
+                field(x + 218, by + 25, 77, key, capture == i, () -> { capture = n; edit = -1; });
+                by += 54;
                 bottom = Math.max(bottom, by);
             }
             if (d.macros.size() < 8)
@@ -630,9 +651,9 @@ public class MenuScreen extends Screen {
                 int n = i;
                 button((String) STYLES[i][0], x + 8 + i % 3 * 99, top + 18 + i / 3 * 20, 95, d.style == i, () -> d.style = n);
             }
-            header("Tło menu", top + 62);
+            header("Tło menu", top + 102);
             for (int i = 0; i < BACKGROUNDS.length; i++) {
-                int n = i, bx = x + 8 + i % 4 * 75, by = top + 82 + i / 4 * 50;
+                int n = i, bx = x + 8 + i % 4 * 75, by = top + 122 + i / 4 * 50;
                 Object[] bg = BACKGROUNDS[i];
                 paint(bx, by, 70, 45, 0xFF000000 | (int) bg[1], 0xFF000000 | (int) bg[2], 0xFFFFFF, i == 0 ? 0 : (int) bg[3]);
                 c.drawBorder(bx - 1, by - 1, 72, 47, d.bg == i ? 0xFFFFFFFF : 0xFF3A3A42);
@@ -816,25 +837,31 @@ public class MenuScreen extends Screen {
         d.vx = vx; d.vy = vy; d.vz = vz; d.vsize = size; d.vrot = 0; d.vrx = 0; d.vrz = 0;
     }
 
+    private void banner(int bx, int by, String name, String gain, Item icon, boolean on, Runnable click) {
+        round(bx, by, 193, 76, on ? Config.accent() : 0xFF44444F);
+        round(bx + 2, by + 2, 189, 72, 0xFF1E1E26);
+        round(bx + 8, by + 9, 30, 30, 0xFF262630);
+        c.drawItem(new ItemStack(icon), bx + 15, by + 16);
+        c.getMatrices().push();
+        c.getMatrices().translate(bx + 45, by + 11, 0);
+        float big = Math.min(1.8f, 140f / textRenderer.getWidth(name));
+        c.getMatrices().scale(big, big, 1);
+        c.drawTextWithShadow(textRenderer, name, 0, 0, 0xFFFFFFFF);
+        c.getMatrices().pop();
+        c.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(Lang.t(gain), 142), bx + 45, by + 31, 0xFF55FF77);
+        button(on ? "WŁĄCZONE" : "WYŁĄCZONE", bx + 8, by + 50, 177, on, click);
+    }
+
     private void cards(int top) {
         int i = 0;
-        if (tab == 3 && "fps boost".contains(search.toLowerCase(Locale.ROOT))) {
+        if (tab == 3 && search.isEmpty()) {
             var d = Config.data;
-            int bx = x + 5, by = top;
-            round(bx, by, 390, 46, d.fpsBoost ? Config.accent() : 0xFF44444F);
-            round(bx + 2, by + 2, 386, 42, 0xFF1E1E26);
-            c.drawItem(new ItemStack(Items.FIREWORK_ROCKET), bx + 14, by + 15);
-            c.getMatrices().push();
-            c.getMatrices().translate(bx + 40, by + 10, 0);
-            c.getMatrices().scale(2, 2, 1);
-            c.drawTextWithShadow(textRenderer, "FPS Boost", 0, 0, 0xFFFFFFFF);
-            c.getMatrices().pop();
-            c.drawTextWithShadow(textRenderer, Lang.t("Zysk FPS: DUŻY"), bx + 40, by + 32, 0xFF55FF77);
-            button(d.fpsBoost ? "WŁĄCZONE" : "WYŁĄCZONE", bx + 285, by + 15, 92, d.fpsBoost, () -> d.fpsBoost = !d.fpsBoost);
-            top += 52;
+            banner(x + 5, top, "FPS Boost", "Zysk FPS: DUŻY", Items.FIREWORK_ROCKET, d.fpsBoost, () -> d.fpsBoost = !d.fpsBoost);
+            banner(x + 202, top, "Ultra FPS", "Zysk: BARDZO DUŻY", Items.NETHER_STAR, d.ultra, () -> ultra(!d.ultra));
+            top += 82;
         }
         for (Mod m : mods) {
-            if (tab == 3 && m.name.equals("FPS Boost")) continue;
+            if (tab == 3 && search.isEmpty() && (m.name.equals("FPS Boost") || m.name.equals("Ultra FPS"))) continue;
             if (tab != 0 && m.cat != tab || !m.name.toLowerCase(Locale.ROOT).contains(search.toLowerCase(Locale.ROOT))) continue;
             int cx = x + 5 + i % 4 * 99, cy = top + i / 4 * 76;
             i++;
@@ -843,6 +870,7 @@ public class MenuScreen extends Screen {
             round(cx, cy, 96, 72, on ? Config.accent() : 0xFF44444F);
             if (over(cx, cy, 96, 72)) c.drawBorder(cx - 2, cy - 2, 100, 76, 0xFFFFFFFF);
             round(cx + 1, cy + 1, 94, 70, over(cx, cy, 96, 72) ? 0xFF2A2A34 : 0xFF1E1E26);
+            round(cx + 33, cy + 4, 30, 28, 0xFF262630);
             c.drawItem(new ItemStack(m.icon), cx + 40, cy + 10);
             c.drawCenteredTextWithShadow(textRenderer, Lang.t(m.name), cx + 48, cy + 35, 0xFFFFFFFF);
             round(cx + 5, cy + 52, 86, 15, on ? Config.accent() : 0xFF44444F);
