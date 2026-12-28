@@ -43,6 +43,7 @@ public class PvPMod implements ClientModInitializer {
             while (particles.wasPressed()) { Config.data.noParticles = !Config.data.noParticles; Config.save(); }
             if (++ticks % 10 == 0) scan(mc);
             Effects.tick(mc);
+            Macros.tick(mc);
             Elements.tick(mc);
         });
         WorldRenderEvents.AFTER_TRANSLUCENT.register(this::outline);

@@ -6,6 +6,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 public class Config {
+    public static class Macro {
+        public String text = "";
+        public int key = -1;
+    }
+
     public static class Data {
         public boolean enabled = true, smallFire = true, noExplosions = true, web = true, noParticles = true, fps = true, coords = true, facing = true, ping = true, keys = false;
         public boolean hitbox = false, hbPlayers = true, hbMobs = true, hbItems = false, hbArrows = true, hbSelf = false, hbEye = false, hbLook = false;
@@ -17,6 +22,11 @@ public class Config {
         public boolean cpuParticles = false, cpuArrows = false;
         public boolean[] noBg = new boolean[6], noShadow = new boolean[6];
         public int zoomPower = 4, zoomSpeed = 14, zoomStep = 1, keysScale = 100;
+        public java.util.List<Macro> macros = new java.util.ArrayList<>();
+        public int style = 0;
+        public boolean ultra = false, uAo = true, uShadows = true, uFancy = true;
+        public int bg = 0, uView = 12, uSim = 12, uBlend = 2;
+        public double uDist = 1.0;
         public boolean shNames = false, shBorder = true;
         public int shScale = 100, shAlpha = 90, shPos = 0;
         public boolean fancy = true, combat = false, combatParticles = true, combatAnim = true, combatClutter = true, combatText = true;
@@ -81,6 +91,7 @@ public class Config {
                 if (d.ex == null || d.ex.length < 6) { d.ex = new Data().ex; d.ey = new Data().ey; d.esize = new Data().esize; }
                 if (d.noBg == null || d.noBg.length < 6 || d.noShadow == null || d.noShadow.length < 6) { d.noBg = new boolean[6]; d.noShadow = new boolean[6]; }
                 d.zoom = false; d.cpuChests = false; d.cpuParticles = false; d.cpuArrows = false;
+                if (d.macros == null) d.macros = new java.util.ArrayList<>();
                 data = d;
             }
         } catch (Exception ignored) { }

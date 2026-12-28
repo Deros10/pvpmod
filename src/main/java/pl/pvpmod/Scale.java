@@ -15,7 +15,7 @@ public class Scale {
         int want = !split ? vanilla() : mc.world != null && (screen == null || screen instanceof ScaleScreen) ? d.guiHud : d.guiMenu;
         int w = mc.getWindow().getFramebufferWidth(), h = mc.getWindow().getFramebufferHeight();
         // okno moda ma 524 x 304, więc zmniejszamy skalę, gdy się nie mieści
-        int max = menu ? Math.min(w / 524, h / 318) : Math.min(w / 320, h / 240);
+        int max = menu ? Math.min(w / 524, h / 346) : Math.min(w / 320, h / 240);
         return Math.min(want, Math.max(1, max));
     }
 
