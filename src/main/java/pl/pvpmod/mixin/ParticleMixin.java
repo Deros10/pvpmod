@@ -35,7 +35,7 @@ public class ParticleMixin {
             cir.setReturnValue(null);
             return;
         }
-        if (Config.boost() || Config.data.enabled && Config.data.noAll) cir.setReturnValue(null);
+        if (Config.fighting() && Config.data.combatParticles || Config.boost() || Config.data.enabled && Config.data.noAll) cir.setReturnValue(null);
         else if (Config.data.enabled && Config.data.noExplosions && (effect.getType() == ParticleTypes.EXPLOSION
                 || effect.getType() == ParticleTypes.EXPLOSION_EMITTER)) cir.setReturnValue(null);
     }

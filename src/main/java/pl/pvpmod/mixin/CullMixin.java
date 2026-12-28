@@ -22,6 +22,11 @@ public class CullMixin {
         var me = MinecraftClient.getInstance().player;
         if (!d.enabled || me == null || e == me) return;
         double dist = e.squaredDistanceTo(me);
+        if (Config.fighting() && d.combatClutter && dist > 6 * 6 && (e instanceof ItemEntity
+                || e instanceof ArmorStandEntity || e instanceof ItemFrameEntity)) {
+            cir.setReturnValue(false);
+            return;
+        }
         if (d.srvPlayers && e instanceof PlayerEntity && dist > 32 * 32
                 || d.srvStands && e instanceof ArmorStandEntity && dist > 12 * 12
                 || d.srvFrames && e instanceof ItemFrameEntity && dist > 12 * 12

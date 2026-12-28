@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1, "id": "pvpmod", "version": "1.0.0", "name": "PvPMod",
+  "schemaVersion": 1, "id": "pvpmod", "version": "1.0.0", "name": "FaronBoost",
   "icon": "assets/pvpmod/icon.png",
   "description": "Your game, your style. Custom HUD, PvP tools and FPS boost in one mod.",
   "environment": "client",

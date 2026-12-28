@@ -21,12 +21,24 @@ public class ScaleScreen extends Screen {
         slide(4, "Boss %", 50, 150, d.bossScale, v -> d.bossScale = v);
         add("Domyślne", 6, 160, 72, () -> { d.guiSplit = false; d.guiHud = 2; d.guiMenu = 3; d.titleScale = 100; d.actionScale = 100; d.bossScale = 100; });
         add("Gotowe", 84, 160, 72, this::close);
+        add("Małe", 6, 185, 48, () -> preset(2, 80));
+        add("Średnie", 57, 185, 48, () -> preset(3, 100));
+        add("Duże", 108, 185, 48, () -> preset(4, 130));
     }
 
     private void slide(int i, String name, int min, int max, int value, java.util.function.IntConsumer set) {
         ScaleScreen screen = this;
         addDrawableChild(new SliderWidget(6, 46 + i * 22, 150, 20, Text.literal(Lang.t(name) + ": " + value), (value - min) / (double) (max - min)) {
             private int now() { return min + (int) Math.round(this.value * (max - min)); }
+
+            @Override
+            public void renderWidget(DrawContext c, int mx, int my, float delta) {
+                int knob = getX() + (int) (this.value * (getWidth() - 6));
+                c.fill(getX(), getY() + 1, getX() + getWidth(), getY() + 19, 0xFF1C1832);
+                c.fill(getX(), getY() + 1, knob, getY() + 19, 0x90000000 | Config.accent() & 0xFFFFFF);
+                c.fill(knob, getY() + 1, knob + 6, getY() + 19, 0xFFFFFFFF);
+                c.drawCenteredTextWithShadow(textRenderer, getMessage(), getX() + getWidth() / 2, getY() + 6, 0xFFFFFFFF);
+            }
 
             @Override
             protected void updateMessage() { setMessage(Text.literal(Lang.t(name) + ": " + now())); }
@@ -44,19 +56,53 @@ public class ScaleScreen extends Screen {
         });
     }
 
+    private void preset(int gui, int text) {
+        var d = Config.data;
+        d.guiSplit = true;
+        d.guiHud = gui;
+        d.guiMenu = gui;
+        d.titleScale = d.actionScale = text;
+        d.bossScale = Math.min(150, text);
+    }
+
+    // płaski przycisk w kolorze motywu
+    private class Flat extends ClickableWidget {
+        private final Runnable click;
+
+        Flat(int x, int y, int w, Text text, Runnable click) {
+            super(x, y, w, 20, text);
+            this.click = click;
+        }
+
+        @Override
+        public void onClick(double mx, double my) { click.run(); }
+
+        @Override
+        protected void renderWidget(DrawContext c, int mx, int my, float delta) {
+            c.fill(getX(), getY() + 1, getX() + getWidth(), getY() + 19, isHovered() ? Config.accent() : 0xFF2C2648);
+            c.drawCenteredTextWithShadow(textRenderer, getMessage(), getX() + getWidth() / 2, getY() + 6, 0xFFFFFFFF);
+        }
+
+        @Override
+        protected void appendClickableNarrations(net.minecraft.client.gui.screen.narration.NarrationMessageBuilder b) { }
+    }
+
     private void add(String text, int x, int y, int w, Runnable click) {
-        addDrawableChild(ButtonWidget.builder(Text.literal(Lang.t(text)), b -> {
+        addDrawableChild(new Flat(x, y, w, Text.literal(Lang.t(text)), () -> {
             click.run();
             Config.save();
             Scale.apply(this);
             clearAndInit();
-        }).dimensions(x, y, w, 20).build());
+        }));
     }
 
     @Override
     public void render(DrawContext c, int mx, int my, float delta) {
         var d = Config.data;
-        c.fill(2, 4, 160, 184, 0xD016161C);
+        c.fillGradient(2, 2, 162, 212, 0xF0241650, 0xF00C0A18);
+        c.drawBorder(2, 2, 160, 210, Config.accent());
+        c.fill(10, 38, 154, 39, Config.accent());
+        c.drawCenteredTextWithShadow(textRenderer, "FaronBoost", 81, 26, 0xFFB0B0C8);
         c.drawCenteredTextWithShadow(textRenderer, Lang.t("Rozmiar interfejsu"), 81, 10, Config.accent());
         for (var child : children()) ((ClickableWidget) child).render(c, mx, my, delta);
         // podgląd

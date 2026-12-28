@@ -17,6 +17,7 @@ public class Config {
         public boolean cpuParticles = false, cpuArrows = false;
         public boolean[] noBg = new boolean[6], noShadow = new boolean[6];
         public int zoomPower = 4, zoomSpeed = 14, zoomStep = 1, keysScale = 100;
+        public boolean fancy = true, combat = false, combatParticles = true, combatAnim = true, combatClutter = true, combatText = true;
         public boolean autoFps = false;
         public int infoX = 0, infoY = 0, logHidden = 0;
         public int autoTarget = 60, autoBase = 0;
@@ -56,6 +57,12 @@ public class Config {
 
     public static final int[] PALETTE = {0xFFFFFFFF, 0xFF4DA6FF, 0xFF55FFFF, 0xFF55FF77, 0xFFFFE055,
             0xFFFF9933, 0xFFFF5555, 0xFFFF77CC, 0xFFB077FF, 0xFFAAAAAA};
+
+    public static long fightUntil;
+
+    public static boolean fighting() {
+        return data.enabled && data.combat && System.currentTimeMillis() < fightUntil;
+    }
 
     public static boolean boost() { return data.enabled && data.fpsBoost; }
 

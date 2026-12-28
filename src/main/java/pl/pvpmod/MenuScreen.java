@@ -17,8 +17,8 @@ import java.util.function.IntConsumer;
 public class MenuScreen extends Screen {
     private record Mod(String name, int cat, Item icon, BooleanSupplier on, Runnable flip) {}
     private record Hit(int x, int y, int w, int h, Runnable click, IntConsumer drag) {}
-    private static final String[] TABS = {"Mody", "PvP", "Ekran", "FPS", "Motywy", "Czcionki", "Kolor HUD", "Kolory", "ViewModel", "Celownik", "Serwer", "Sprzęt", "Ustawienia", "CPU", "Dodatki", "Changelog"};
-    private static final int W = 520, H = 300;
+    private static final String[] TABS = {"Mody", "PvP", "Ekran", "FPS", "Motywy", "Czcionki", "Kolor HUD", "Kolory", "ViewModel", "Celownik", "Serwer", "Sprzęt", "Ustawienia", "CPU", "Dodatki", "Changelog", "Walka"};
+    private static final int W = 520, H = 314;
     private static int tab;
     private static final int[] fpsHistory = new int[48];
     private static String page = "";
@@ -31,7 +31,7 @@ public class MenuScreen extends Screen {
     private int x, y, mx, my, scroll, bottom;
 
     public MenuScreen() {
-        super(Text.literal("PvPMod"));
+        super(Text.literal("FaronBoost"));
         var d = Config.data;
         var mc = net.minecraft.client.MinecraftClient.getInstance();
         var o = mc.options;
@@ -198,6 +198,21 @@ public class MenuScreen extends Screen {
         d.srvPlayers = false; d.srvStands = on; d.srvFrames = on; d.srvItems = on; d.srvPaintings = on;
     }
 
+    // każda zakładka ma własny kolor tła
+    private static final int[] TINT = {0x8B5CF6, 0xEF4444, 0x06B6D4, 0x22C55E, 0xEC4899, 0xF59E0B, 0x3B82F6, 0xF472B6,
+            0x14B8A6, 0xF43F5E, 0x6366F1, 0x0EA5E9, 0x94A3B8, 0x84CC16, 0xA855F7, 0xEAB308, 0xFF3B3B};
+
+    private void background() {
+        int tint = TINT[tab % TINT.length];
+        c.fillGradient(x + 110, y + 24, x + W - 2, y + H - 2, 0x50000000 | tint, tint);
+        long t = System.currentTimeMillis() / 40;
+        for (int i = 0; i < 22; i++) {
+            int px = x + 114 + i * 97 % (W - 122);
+            int py = y + H - 6 - (int) ((t / (1 + i % 3) + i * 53) % (H - 32));
+            c.fill(px, py, px + 1 + i % 2, py + 1 + i % 2, 0x70000000 | tint);
+        }
+    }
+
     private void header(String name, int by) {
         round(x + 8, by, 294, 14, Config.accent() & 0xFFFFFF | 0x50000000);
         c.drawCenteredTextWithShadow(textRenderer, Lang.t(name), x + 155, by + 3, 0xFFFFFFFF);
@@ -249,13 +264,14 @@ public class MenuScreen extends Screen {
         round(x, y, W, H, (d.menuAlpha * 255 / 100) << 24 | 0x16161C);
         c.drawTexture(net.minecraft.client.render.RenderLayer::getGuiTextured, net.minecraft.util.Identifier.of("pvpmod", "icon.png"),
                 x + 6, y + 4, 0, 0, 18, 18, 18, 18);
-        c.drawTextWithShadow(textRenderer, "PvP", x + 28, y + 9, 0xFFFFFFFF);
-        c.drawTextWithShadow(textRenderer, "Mod", x + 28 + textRenderer.getWidth("PvP"), y + 9, a);
+        c.drawTextWithShadow(textRenderer, "Faron", x + 28, y + 9, 0xFFFFFFFF);
+        c.drawTextWithShadow(textRenderer, "Boost", x + 28 + textRenderer.getWidth("Faron"), y + 9, a);
         round(x + 90, y + 5, 248, 16, 0xFF262630);
         c.drawTextWithShadow(textRenderer, search.isEmpty() ? Lang.t("Szukaj...") : search + "_", x + 97, y + 9, search.isEmpty() ? 0xFF808090 : 0xFFFFFFFF);
         button(d.enabled ? "ON" : "OFF", x + W - 48, y + 5, 40, d.enabled, () -> d.enabled = !d.enabled);
+        if (d.fancy) background();
         c.fill(x + 3, y + 25, x + 108, y + H - 3, 0x30000000);
-        int[][] groups = {{0, 1, 2, 10}, {3, 11, 14}, {4, 5, 6, 7, 8, 9}, {12, 15}};
+        int[][] groups = {{0, 1, 2, 10}, {16, 3, 11, 14}, {4, 5, 6, 7, 8, 9}, {12, 15}};
         String[] titles = {"OPCJE MODÓW", "OPTYMALIZACJA", "STYL GRY", "POZOSTAŁE"};
         int row = y + 27;
         for (int g = 0; g < groups.length; g++) {
@@ -487,10 +503,19 @@ public class MenuScreen extends Screen {
             header("Język / Language", top + 342);
             button("Polski", x + 8, top + 360, 145, !d.english, () -> d.english = false);
             button("English", x + 157, top + 360, 145, d.english, () -> d.english = true);
+            sw("Kolorowe tła zakładek", top + 406, d.fancy, () -> d.fancy = !d.fancy);
             button("Domyślne ustawienia", x + 80, top + 384, 150, false, () -> {
                 d.rounded = true; d.sound = true; d.anim = true; d.dim = false; d.menuAlpha = 100;
                 d.hudShadow = true; d.hudBg = false; d.hudRight = false; d.hudScale = 100;
             });
+        } else if (tab == 16) {
+            header("Walka: mniej spadków FPS", top);
+            opt("Tryb walki", "Włącza się sam, gdy bijesz lub obrywasz", top + 20, d.combat, () -> d.combat = !d.combat);
+            opt("Bez cząsteczek w walce", "Krytyki, wybuchy i dym nie zabierają FPS", top + 50, d.combatParticles, () -> d.combatParticles = !d.combatParticles);
+            opt("Bez animacji w walce", "Woda, lawa i ogień stoją w miejscu", top + 80, d.combatAnim, () -> d.combatAnim = !d.combatAnim);
+            opt("Czyste pole walki", "Ukrywa itemy, ramki i stojaki dalej niż 6 kratek", top + 110, d.combatClutter, () -> d.combatClutter = !d.combatClutter);
+            opt("Napis TRYB WALKI", "Widać, kiedy tryb działa", top + 140, d.combatText, () -> d.combatText = !d.combatText);
+            c.drawCenteredTextWithShadow(textRenderer, "Po 8 sekundach spokoju wszystko wraca", x + 155, top + 174, 0xFFB0B0C0);
         } else if (tab == 15) {
             Changelog.load(false);
             int by = top;
@@ -522,6 +547,12 @@ public class MenuScreen extends Screen {
                     .open(net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("mods").toUri()));
             c.drawCenteredTextWithShadow(textRenderer, "Mody innych autorów: zmiany działają po restarcie", x + 155, top + 40, 0xFF9090A0);
             String[][] extra = {
+                    {"Sodium", "Największy zysk FPS", "sodium", "sodium"},
+                    {"Lithium", "Szybsza logika gry", "lithium", "lithium"},
+                    {"FerriteCore", "Zużywa mniej RAM", "ferritecore", "ferrite-core"},
+                    {"ImmediatelyFast", "Szybszy HUD i tekst", "immediatelyfast", "immediatelyfast"},
+                    {"Dynamic FPS", "Oszczędza w tle", "dynamicfps", "dynamic-fps"},
+                    {"Krypton", "Lżejsze połączenie z serwerem", "krypton", "krypton"},
                     {"Kursor na środku", "Myszka zawsze w centrum okna", "cursorcentered", "cursorcentered-fix"},
                     {"Pasek jedzenia+", "Pokazuje ile da jedzenie", "appleskin", "appleskin"},
                     {"Lekka gra", "Usuwa zbędne obliczenia", "badoptimizations", "badoptimizations"},
@@ -548,7 +579,8 @@ public class MenuScreen extends Screen {
                 round(x + 8, by, 294, 30, 0xFF22222C);
                 c.drawTextWithShadow(textRenderer, e[0], x + 16, by + 5, 0xFFFFFFFF);
                 c.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(e[1], 205), x + 16, by + 17, 0xFF9090A0);
-                button(have ? "DZIAŁA" : "Pobierz", x + 228, by + 7, 68, have, () -> {
+                c.drawTextWithShadow(textRenderer, have ? "● WŁĄCZONO" : "● WYŁĄCZONO", x + 150, by + 5, have ? 0xFF55FF77 : 0xFFFF6666);
+                button(have ? "Gotowe" : "Pobierz", x + 228, by + 7, 68, have, () -> {
                     if (!have) net.minecraft.util.Util.getOperatingSystem().open("https://modrinth.com/mod/" + e[3]);
                 });
             }
@@ -677,6 +709,7 @@ public class MenuScreen extends Screen {
             boolean on = m.on.getAsBoolean();
             boolean options = java.util.List.of("Custom HUD", "Czas efektów", "Auto FPS", "Skala interfejsu", "Muzyka", "Licznik CPS", "Licznik totemów").contains(m.name) || m.name.equals("Mniejszy Totem") || m.name.equals("Obrys bloku") || m.name.equals("Motion Blur") || m.name.equals("Mały Ogień") || m.name.equals("Armor HUD") || m.name.equals("Hitboxy") || m.name.equals("Klawisze WASD");
             round(cx, cy, 96, 72, on ? Config.accent() : 0xFF44444F);
+            if (over(cx, cy, 96, 72)) c.drawBorder(cx - 2, cy - 2, 100, 76, 0xFFFFFFFF);
             round(cx + 1, cy + 1, 94, 70, over(cx, cy, 96, 72) ? 0xFF2A2A34 : 0xFF1E1E26);
             c.drawItem(new ItemStack(m.icon), cx + 40, cy + 10);
             c.drawCenteredTextWithShadow(textRenderer, Lang.t(m.name), cx + 48, cy + 35, 0xFFFFFFFF);

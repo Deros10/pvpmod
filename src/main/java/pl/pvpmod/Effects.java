@@ -19,6 +19,9 @@ public class Effects {
             colorApplied = false;
         }
         var o = mc.options;
+        if (mc.player != null && (mc.player.hurtTime > 0
+                || o.attackKey.isPressed() && mc.targetedEntity instanceof net.minecraft.entity.LivingEntity))
+            Config.fightUntil = System.currentTimeMillis() + 8000;
         if (d.enabled && d.autoFps && mc.world != null) {
             if (d.autoBase == 0) d.autoBase = o.getViewDistance().getValue();
             if (++timer >= 80 && mc.currentScreen == null && mc.isWindowFocused()) {
