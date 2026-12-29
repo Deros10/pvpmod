@@ -197,6 +197,7 @@ public class MenuScreen extends Screen {
     }
 
     private void round(int bx, int by, int w, int h, int color) {
+        if (by + h < y - 8 || by > y + H + 8) return;
         int surface = skin(color);
         if (surface != color && w >= 20 && h >= 13) {
             plain(bx, by, w, h, 0x2CFFFFFF);
@@ -327,6 +328,31 @@ public class MenuScreen extends Screen {
             int w = (int) Math.round(Math.sqrt(r * r - dy * dy));
             c.fill(cx - w, cy + dy, cx + w, cy + dy + 1, color);
         }
+    }
+
+    private static int colorOf(int theme) {
+        int old = Config.data.theme;
+        Config.data.theme = theme;
+        int color = Config.accent();
+        Config.data.theme = old;
+        return color;
+    }
+
+    private static List<Integer> order;
+
+    // tęcza po kolei: od czerwieni do różu, potem szarości
+    private static List<Integer> themeOrder() {
+        if (order != null) return order;
+        order = new ArrayList<>();
+        for (int i = 0; i < Config.THEMES.length; i++)
+            if (i != 5) order.add(i);
+        order.sort(java.util.Comparator.comparingDouble((Integer i) -> {
+            if (Config.THEMES[i].equals("Tęcza")) return 3.0;
+            int rgb = colorOf(i);
+            float[] hsb = java.awt.Color.RGBtoHSB(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, null);
+            return hsb[1] < 0.3f ? 2.0 + hsb[2] / 2 : (hsb[0] + 0.04f) % 1.0;
+        }));
+        return order;
     }
 
     private void header(String name, int by) {
@@ -582,36 +608,25 @@ public class MenuScreen extends Screen {
                 slider("Zasięg (kratki)", t + 180, d.hbRange, 8, 64, v -> d.hbRange = v);
             }
         } else if (tab == 4) {
-            int k = 0;
-            for (int i = 0; i < Config.THEMES.length; i++) {
-                if (i == 5) continue;
-                int n = i, bx = x + 8 + k % 4 * 74, by = top + 20 + k / 4 * 46;
-                k++;
-                int old = d.theme;
-                d.theme = i;
-                int color = Config.accent();
-                d.theme = old;
-                round(bx, by, 72, 43, 0xFF22222C);
-                if (old == i) dot(bx + 36, by + 16, 13, 0xFFFFFFFF);
-                dot(bx + 36, by + 16, 11, color);
-                dot(bx + 32, by + 12, 3, 0x70FFFFFF);
-                float fit = Math.min(0.8f, 66f / textRenderer.getWidth(Config.THEMES[i]));
-                c.getMatrices().push();
-                c.getMatrices().translate(bx + 36, by + 32, 0);
-                c.getMatrices().scale(fit, fit, 1);
-                c.drawCenteredTextWithShadow(textRenderer, Config.THEMES[i], 0, 0, 0xFFFFFFFF);
-                c.getMatrices().pop();
-                hits.add(new Hit(bx, by, 72, 43, () -> d.theme = n, null));
-            }
             header("Wybierz kolor", top);
-            int t = top + 26 + (k + 3) / 4 * 46;
+            var order = themeOrder();
+            String hovered = null;
+            for (int k = 0; k < order.size(); k++) {
+                int n = order.get(k), cx = x + 25 + k % 8 * 37, cy = top + 31 + k / 8 * 27;
+                if (d.theme == n) dot(cx, cy, 13, 0xFFFFFFFF);
+                dot(cx, cy, over(cx - 13, cy - 13, 26, 26) ? 12 : 11, colorOf(n));
+                if (over(cx - 13, cy - 13, 26, 26)) hovered = Config.THEMES[n];
+                hits.add(new Hit(cx - 13, cy - 13, 26, 26, () -> d.theme = n, null));
+            }
+            int t = top + 34 + (order.size() + 7) / 8 * 27;
+            c.drawCenteredTextWithShadow(textRenderer, hovered != null ? hovered : Config.THEMES[Math.min(d.theme, Config.THEMES.length - 1)], x + 155, t - 12, 0xFFFFFFFF);
             int rgb = 0xFF000000 | d.r << 16 | d.g << 8 | d.b;
-            round(x + 8, t, 294, 30, rgb);
-            c.drawCenteredTextWithShadow(textRenderer, "Twój kolor  " + String.format("#%06X", rgb & 0xFFFFFF), x + 155, t + 11, 0xFFFFFFFF);
-            button(d.theme == 5 ? "Używasz własnego" : "Użyj własnego", x + 80, t + 34, 150, d.theme == 5, () -> d.theme = 5);
-            slider("Czerwony", t + 56, d.r, 0, 255, v -> { d.r = v; d.theme = 5; });
-            slider("Zielony", t + 82, d.g, 0, 255, v -> { d.g = v; d.theme = 5; });
-            slider("Niebieski", t + 108, d.b, 0, 255, v -> { d.b = v; d.theme = 5; });
+            round(x + 8, t, 294, 18, rgb);
+            c.drawCenteredTextWithShadow(textRenderer, Lang.t(d.theme == 5 ? "Używasz własnego koloru" : "Kliknij, by użyć własnego"), x + 155, t + 5, 0xFFFFFFFF);
+            hits.add(new Hit(x + 8, t, 294, 18, () -> d.theme = 5, null));
+            slider("Czerwony", t + 23, d.r, 0, 255, v -> { d.r = v; d.theme = 5; });
+            slider("Zielony", t + 48, d.g, 0, 255, v -> { d.g = v; d.theme = 5; });
+            slider("Niebieski", t + 73, d.b, 0, 255, v -> { d.b = v; d.theme = 5; });
         } else if (tab == 5) {
             for (int i = 0; i < Fonts.NAMES.length; i++) {
                 int n = i;
@@ -810,7 +825,7 @@ public class MenuScreen extends Screen {
                     {"Noisium", "Szybsze generowanie świata", "noisium", "noisium"},
                     {"Lepsze obrażenia", "Ładniejsze trzęsienie po ciosie", "betterhurtcam", "betterhurtcam"},
                     {"Paski życia", "Widać serca graczy i mobów", "healthindicators", "health-indicators"},
-                    {"Moje paczki", "Wygodny wybór paczek zasobów", "myresourcepacks", "my-resource-packs"},
+                    {"Moje paczki", "Wygodny wybór paczek zasobów", "myresourcepack", "my-resource-pack"},
                     {"Szybkie światło", "Szybsze liczenie oświetlenia", "scalablelux", "scalablelux"},
                     {"Sodium", "Największy zysk FPS", "sodium", "sodium"},
                     {"Lithium", "Szybsza logika gry", "lithium", "lithium"},
@@ -844,7 +859,12 @@ public class MenuScreen extends Screen {
                 round(x + 8, by, 294, 30, 0xFF22222C);
                 c.drawTextWithShadow(textRenderer, e[0], x + 16, by + 5, 0xFFFFFFFF);
                 c.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(e[1], 205), x + 16, by + 17, 0xFF9090A0);
-                c.drawTextWithShadow(textRenderer, have ? "● WŁĄCZONO" : "● WYŁĄCZONO", x + 150, by + 5, have ? 0xFF55FF77 : 0xFFFF6666);
+                String state = have ? "● WŁĄCZONO" : "● WYŁĄCZONO";
+                c.getMatrices().push();
+                c.getMatrices().translate(x + 222 - textRenderer.getWidth(state) * 0.7f, by + 6, 0);
+                c.getMatrices().scale(0.7f, 0.7f, 1);
+                c.drawTextWithShadow(textRenderer, state, 0, 0, have ? 0xFF55FF77 : 0xFFFF6666);
+                c.getMatrices().pop();
                 button(have ? "Gotowe" : "Pobierz", x + 228, by + 7, 68, have, () -> {
                     if (!have) net.minecraft.util.Util.getOperatingSystem().open("https://modrinth.com/mod/" + e[3]);
                 });
@@ -1034,13 +1054,13 @@ public class MenuScreen extends Screen {
             java.util.Map.entry("Ping", "ping"),
             java.util.Map.entry("Licznik CPS", "mouse"),
             java.util.Map.entry("Licznik totemów", "totem"),
-            java.util.Map.entry("Mniejszy Totem", "totem"),
+            java.util.Map.entry("Mniejszy Totem", "minitotem"),
             java.util.Map.entry("Auto Sprint", "run"),
             java.util.Map.entry("Stałe FOV", "focus"),
             java.util.Map.entry("Maks. jasność", "sun"),
             java.util.Map.entry("Napisy dźwięków", "sound"),
             java.util.Map.entry("Bez bujania", "camera"),
-            java.util.Map.entry("Bez przechyłu", "camera"),
+            java.util.Map.entry("Bez przechyłu", "tilt"),
             java.util.Map.entry("Bez chmur", "cloud"),
             java.util.Map.entry("Bez cieni", "shadow"),
             java.util.Map.entry("FPS Boost", "bolt"),
@@ -1049,22 +1069,22 @@ public class MenuScreen extends Screen {
             java.util.Map.entry("Bez cząstek", "particle"),
             java.util.Map.entry("Bez animacji", "film"),
             java.util.Map.entry("Dalecy gracze", "player"),
-            java.util.Map.entry("Mniej stojaków", "player"),
+            java.util.Map.entry("Mniej stojaków", "stand"),
             java.util.Map.entry("Mniej ramek", "frame"),
-            java.util.Map.entry("Mniej obrazów", "frame"),
+            java.util.Map.entry("Mniej obrazów", "painting"),
             java.util.Map.entry("Mniej itemów", "drop"),
             java.util.Map.entry("Bez VSync", "wave"),
-            java.util.Map.entry("Bez limitu FPS", "gauge"),
+            java.util.Map.entry("Bez limitu FPS", "infinity"),
             java.util.Map.entry("Szybka grafika", "leaf"),
             java.util.Map.entry("Proste światło", "bulb"),
             java.util.Map.entry("Mała symulacja", "cpu"),
             java.util.Map.entry("Mało chunków", "map"),
             java.util.Map.entry("Bliskie moby", "mob"),
-            java.util.Map.entry("Bez zniekształceń", "wave"),
+            java.util.Map.entry("Bez zniekształceń", "swirl"),
             java.util.Map.entry("Bez połysku", "gem"),
-            java.util.Map.entry("Bez błysków", "bolt"),
-            java.util.Map.entry("Bez ciemności", "bulb"),
-            java.util.Map.entry("Bez rozmycia menu", "blur"),
+            java.util.Map.entry("Bez błysków", "storm"),
+            java.util.Map.entry("Bez ciemności", "moon"),
+            java.util.Map.entry("Bez rozmycia menu", "glass"),
             java.util.Map.entry("Motion Blur", "blur"),
             java.util.Map.entry("Muzyka", "music"),
             java.util.Map.entry("Zegar", "clock"),
@@ -1072,14 +1092,14 @@ public class MenuScreen extends Screen {
             java.util.Map.entry("Skala interfejsu", "resize"),
             java.util.Map.entry("Obrys bloku", "block"),
             java.util.Map.entry("Armor HUD", "shield"),
-            java.util.Map.entry("Hitboxy", "block"),
+            java.util.Map.entry("Hitboxy", "hitbox"),
             java.util.Map.entry("Inventory HUD", "grid"),
             java.util.Map.entry("Zoom", "zoom"),
             java.util.Map.entry("Czas efektów", "potion"),
             java.util.Map.entry("Podgląd shulkera", "chest"),
-            java.util.Map.entry("Układ ekranu", "frame"),
+            java.util.Map.entry("Układ ekranu", "layout"),
             java.util.Map.entry("Płaskie tekstury", "paper"),
-            java.util.Map.entry("FPS w walce", "shield"),
+            java.util.Map.entry("FPS w walce", "swords"),
             java.util.Map.entry("Simple Voice Chat", "mic"));
 
     private void open(String name) {

@@ -13,7 +13,7 @@ public class FontMixin {
     @Inject(method = "getFont", at = @At("RETURN"), cancellable = true)
     private void pvp$font(CallbackInfoReturnable<Identifier> cir) {
         Identifier chosen = Fonts.selected();
-        if (chosen != null && cir.getReturnValue().equals(Identifier.ofVanilla("default")))
+        if (chosen != null && Fonts.DEFAULT.equals(cir.getReturnValue()))
             cir.setReturnValue(chosen);
     }
 }

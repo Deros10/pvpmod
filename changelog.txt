@@ -1,1 +1,10 @@
+NOWE
+Motywy posortowane na jednym ekranie
+Czcionki nie obniżają już FPS tak mocno
+Nowe ikony i poprawione linki
 
+Aktualizacja 10
+Zoom, panel Voice Chat i nowe mody w Dodatkach
+
+Aktualizacja 9
+Inventory HUD i animacje menu

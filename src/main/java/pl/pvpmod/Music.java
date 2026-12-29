@@ -21,7 +21,7 @@ public class Music {
     }
 
     public static void poll() {
-        if (busy || System.currentTimeMillis() - last < 4000 || !System.getProperty("os.name").startsWith("Windows")) return;
+        if (busy || System.currentTimeMillis() - last < 6000 || !System.getProperty("os.name").startsWith("Windows")) return;
         busy = true;
         last = System.currentTimeMillis();
         Thread t = new Thread(() -> {
