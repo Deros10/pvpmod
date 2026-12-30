@@ -65,7 +65,6 @@ public class MenuScreen extends Screen {
         mods.add(new Mod("Licznik totemów", 1, Items.TOTEM_OF_UNDYING, () -> d.totems, () -> d.totems = !d.totems));
         mods.add(new Mod("Maks. jasność", 2, Items.GLOWSTONE, () -> o.getGamma().getValue() >= 1.0, () -> o.getGamma().setValue(o.getGamma().getValue() >= 1.0 ? 0.5 : 1.0)));
         mods.add(new Mod("Zoom", 1, Items.SPYGLASS, () -> d.zoom, () -> d.zoom = !d.zoom));
-        mods.add(new Mod("Simple Voice Chat", 1, Items.NOTE_BLOCK, () -> loaded("voicechat"), () -> open("Simple Voice Chat")));
         mods.add(new Mod("Inventory HUD", 2, Items.CHEST, () -> d.invHud, () -> d.invHud = !d.invHud));
         mods.add(new Mod("FPS w walce", 3, Items.IRON_SWORD, () -> d.combat, () -> d.combat = !d.combat));
         mods.add(new Mod("Płaskie tekstury", 3, Items.PAPER, () -> o.getMipmapLevels().getValue() == 0, () -> {
@@ -148,7 +147,6 @@ public class MenuScreen extends Screen {
             java.util.Map.entry("FPS w walce", "Gdy walczysz, chowa to, co zabiera FPS"),
             java.util.Map.entry("Płaskie tekstury", "Wyłącza mipmapy, chwilę przeładowuje grę"),
             java.util.Map.entry("Zoom", "Przybliżenie pod klawiszem C"),
-            java.util.Map.entry("Simple Voice Chat", "Czat głosowy: otwórz ustawienia, wycisz mikrofon"),
             java.util.Map.entry("Pajęczyny", "Kolorowy obrys pajęczyn"),
             java.util.Map.entry("Mały Ogień", "Mniejszy ogień na ekranie, gdy się palisz"),
             java.util.Map.entry("Bez wybuchów", "Ukrywa cząsteczki wybuchów"),
@@ -563,28 +561,6 @@ public class MenuScreen extends Screen {
                     d.zoom = true; d.zoomPower = 4; d.zoomSpeed = 14; d.zoomSmooth = true; d.zoomScroll = true; d.zoomStep = 1;
                     d.zoomCinema = false; d.zoomHand = true; d.zoomText = true; d.zoomFrame = false; d.zoomToggle = false;
                 });
-            } else if (page.equals("Simple Voice Chat")) {
-                if (!loaded("voicechat")) {
-                    c.drawCenteredTextWithShadow(textRenderer, "Najpierw zainstaluj mod Simple Voice Chat", x + 155, top + 26, 0xFFFF9090);
-                    button("Pobierz", x + 80, top + 44, 150, true, () -> net.minecraft.util.Util.getOperatingSystem().open("https://modrinth.com/plugin/simple-voice-chat/versions"));
-                } else {
-                    c.drawCenteredTextWithShadow(textRenderer, "Funkcje i ustawienia moda (serwer musi go mieć)", x + 155, top + 22, 0xFF9090A0);
-                    int by = top + 36;
-                    for (var kb : client.options.allKeys) {
-                        if (!kb.getCategory().contains("voicechat")) continue;
-                        round(x + 8, by, 294, 22, 0xFF22222C);
-                        c.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(Text.translatable(kb.getTranslationKey()).getString(), 150), x + 16, by + 7, 0xFFFFFFFF);
-                        c.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(kb.getBoundKeyLocalizedText().getString(), 55), x + 170, by + 7, 0xFF9090A0);
-                        button(kb.isUnbound() ? "Brak klawisza" : "Uruchom", x + 228, by + 3, 70, false, () -> {
-                            if (kb.isUnbound()) return;
-                            var bound = net.minecraft.client.util.InputUtil.fromTranslationKey(kb.getBoundKeyTranslationKey());
-                            client.setScreen(null);
-                            net.minecraft.client.option.KeyBinding.onKeyPressed(bound);
-                        });
-                        by += 26;
-                        bottom = Math.max(bottom, by);
-                    }
-                }
             } else if (page.equals("Motion Blur")) {
                 c.drawCenteredTextWithShadow(textRenderer, Lang.t("Smuga za obrazem przy ruchu"), x + 155, top + 22, 0xFF9090A0);
                 button(d.blur ? "WŁĄCZONE" : "WYŁĄCZONE", x + 80, top + 36, 150, d.blur, () -> d.blur = !d.blur);
@@ -790,15 +766,7 @@ public class MenuScreen extends Screen {
             opt("Napis TRYB WALKI", "Widać, kiedy tryb działa", top + 160, d.combatText, () -> d.combatText = !d.combatText);
             c.drawCenteredTextWithShadow(textRenderer, Lang.t("Po 8 sekundach spokoju wszystko wraca"), x + 155, top + 194, 0xFFB0B0C0);
         } else if (tab == 15) {
-            Changelog.load(false);
             int by = top;
-            // przycisk właściciela; zapisać zmiany na GitHubie może tylko właściciel konta
-            if (java.nio.file.Files.exists(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("pvpmod-owner.txt"))) {
-                button("WYCZYŚĆ HISTORIĘ", x + 8, by, 220, true, () -> net.minecraft.util.Util.getOperatingSystem().open(Changelog.EDIT));
-                button("Odśwież", x + 232, by, 70, false, () -> Changelog.load(true));
-                c.drawCenteredTextWithShadow(textRenderer, Lang.t("Na GitHubie usuń tekst i kliknij Commit changes"), x + 155, by + 20, 0xFF9090A0);
-                by += 36;
-            }
             var log = Changelog.entries;
             for (int k = 0; k < log.size(); k++) {
                 String[] e = log.get(k);
@@ -812,7 +780,6 @@ public class MenuScreen extends Screen {
                 by += h + 6;
                 bottom = Math.max(bottom, by);
             }
-            if (log.isEmpty()) c.drawCenteredTextWithShadow(textRenderer, Changelog.status, x + 155, by + 20, 0xFF808090);
         } else if (tab == 14) {
             button("WŁĄCZ WSZYSTKIE BOOSTY", x + 8, top, 220, true, () -> allBoosts(true));
             button("Wyłącz", x + 232, top, 70, false, () -> allBoosts(false));
@@ -1007,7 +974,7 @@ public class MenuScreen extends Screen {
             int cx = x + 4 + i % 4 * 110, cy = top + i / 4 * 86;
             i++;
             boolean on = m.on.getAsBoolean(), hover = over(cx, cy, 106, 82);
-            boolean options = java.util.List.of("Zoom", "Simple Voice Chat", "Inventory HUD", "Podgląd shulkera", "Układ ekranu", "Czas efektów", "Auto FPS", "Skala interfejsu", "Muzyka", "Licznik CPS", "Licznik totemów").contains(m.name) || m.name.equals("Mniejszy Totem") || m.name.equals("Obrys bloku") || m.name.equals("Motion Blur") || m.name.equals("Mały Ogień") || m.name.equals("Armor HUD") || m.name.equals("Hitboxy") || m.name.equals("Klawisze WASD");
+            boolean options = java.util.List.of("Zoom", "Inventory HUD", "Podgląd shulkera", "Układ ekranu", "Czas efektów", "Auto FPS", "Skala interfejsu", "Muzyka", "Licznik CPS", "Licznik totemów").contains(m.name) || m.name.equals("Mniejszy Totem") || m.name.equals("Obrys bloku") || m.name.equals("Motion Blur") || m.name.equals("Mały Ogień") || m.name.equals("Armor HUD") || m.name.equals("Hitboxy") || m.name.equals("Klawisze WASD");
             int rgb = Config.accent() & 0xFFFFFF;
             round(cx, cy, 106, 82, hover ? 0xFF2A2A34 : 0xFF1E1E26);
             if (on) c.fill(cx + 10, cy + 1, cx + 96, cy + 3, 0xFF000000 | rgb);
@@ -1100,7 +1067,6 @@ public class MenuScreen extends Screen {
             java.util.Map.entry("Układ ekranu", "layout"),
             java.util.Map.entry("Płaskie tekstury", "paper"),
             java.util.Map.entry("FPS w walce", "swords"),
-            java.util.Map.entry("Simple Voice Chat", "mic"));
 
     private void open(String name) {
         if (name.equals("Układ ekranu")) { client.setScreen(new HudScreen()); return; }
