@@ -3,7 +3,24 @@
   "package": "pl.pvpmod.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "KeyboardMixin"
+    "AnimationMixin",
+    "BlockEntityMixin",
+    "BossMixin",
+    "CrosshairMixin",
+    "CullMixin",
+    "FireMixin",
+    "FontMixin",
+    "GameRendererInvoker",
+    "KeyboardMixin",
+    "ParticleMixin",
+    "ScreenScaleMixin",
+    "ScrollMixin",
+    "ShulkerMixin",
+    "TitleMixin",
+    "TotemMixin",
+    "ViewModelMixin",
+    "WindowMixin",
+    "ZoomMixin"
   ],
   "injectors": {
     "defaultRequire": 1
