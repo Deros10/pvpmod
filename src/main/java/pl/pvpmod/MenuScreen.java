@@ -1066,7 +1066,7 @@ public class MenuScreen extends Screen {
             java.util.Map.entry("Podgląd shulkera", "chest"),
             java.util.Map.entry("Układ ekranu", "layout"),
             java.util.Map.entry("Płaskie tekstury", "paper"),
-            java.util.Map.entry("FPS w walce", "swords"),
+            java.util.Map.entry("FPS w walce", "swords"));
 
     private void open(String name) {
         if (name.equals("Układ ekranu")) { client.setScreen(new HudScreen()); return; }
