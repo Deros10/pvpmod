@@ -11,7 +11,7 @@ public class RightShiftConfigMenu extends Screen {
     private final Screen parent;
     private static final int BLUE = 0xFF38BDF8;
     private static final int BG = 0xF0061124;
-    private static final Identifier LOGO = Identifier.of("pvpmod", "logo.png");
+    private static final Identifier ICON = Identifier.of("pvpmod", "icon.png");
 
     public RightShiftConfigMenu(Screen parent) {
         super(Text.literal("Konfiguracja"));
@@ -53,7 +53,7 @@ public class RightShiftConfigMenu extends Screen {
         int logoSize = 32;
         int logoX = width / 2 - logoSize / 2;
         int logoY = py + 10;
-        c.drawTexture(RenderLayer::getGuiTextured, LOGO, logoX, logoY, 0, 0, logoSize, logoSize, logoSize, logoSize);
+        c.drawTexture(RenderLayer::getGuiTextured, ICON, logoX, logoY, 0, 0, logoSize, logoSize, logoSize, logoSize);
 
         c.drawCenteredTextWithShadow(textRenderer, Text.literal("Konfiguracja"), width / 2, py + 48, BLUE);
         super.render(c, mx, my, delta);
