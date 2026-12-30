@@ -418,6 +418,7 @@ public class MenuScreen extends Screen {
                 x + 6, y + 4, 0, 0, 18, 18, 18, 18);
         c.drawTextWithShadow(textRenderer, Lang.t("Faron"), x + 28, y + 9, 0xFFFFFFFF);
         c.drawTextWithShadow(textRenderer, Lang.t("Boost"), x + 28 + textRenderer.getWidth("Faron"), y + 9, a);
+        c.drawTextWithShadow(textRenderer, Lang.t("Konfiguracja"), x + 28 + textRenderer.getWidth("Faron") + textRenderer.getWidth("Boost") + 10, y + 9, 0xFF38BDF8);
         round(x + W / 2 - 130, y + 5, 260, 16, 0xFF262630);
         c.drawCenteredTextWithShadow(textRenderer, search.isEmpty() ? Lang.t("Szukaj...") : search + "_", x + W / 2, y + 9, search.isEmpty() ? 0xFF808090 : 0xFFFFFFFF);
         button(d.enabled ? "ON" : "OFF", x + W - 48, y + 5, 40, d.enabled, () -> d.enabled = !d.enabled);
