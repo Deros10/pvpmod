@@ -32,13 +32,14 @@ public class PvPMod implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         Config.load();
-        KeyBinding menu = key("menu", GLFW.GLFW_KEY_K);
+        KeyBinding menu = key("config", GLFW.GLFW_KEY_RIGHT_SHIFT);
         KeyBinding web = key("web", GLFW.GLFW_KEY_UNKNOWN);
         KeyBinding particles = key("particles", GLFW.GLFW_KEY_UNKNOWN);
 
-
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-            while (menu.wasPressed()) mc.setScreen(new MenuScreen());
+            while (menu.wasPressed()) {
+                if (mc.currentScreen == null) mc.setScreen(new MenuScreen());
+            }
             while (web.wasPressed()) { Config.data.web = !Config.data.web; Config.save(); }
             while (particles.wasPressed()) { Config.data.noParticles = !Config.data.noParticles; Config.save(); }
             if (++ticks % 10 == 0) scan(mc);
@@ -53,7 +54,7 @@ public class PvPMod implements ClientModInitializer {
 
     private static KeyBinding key(String name, int code) {
         return KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.pvpmod." + name, InputUtil.Type.KEYSYM, code, "category.pvpmod"));
+                "key.faronboost." + name, InputUtil.Type.KEYSYM, code, "category.faronboost"));
     }
 
     private void scan(MinecraftClient mc) {
@@ -154,89 +155,4 @@ public class PvPMod implements ClientModInitializer {
                     for (int sy : new int[]{-1, 1}) r.add(new int[]{x + sx * i, y + sy * i, t, t});
         } else {
             for (int i = 0; i < Math.min(121, d.grid.length()); i++)
-                if (d.grid.charAt(i) == '1') r.add(new int[]{x - 5 + i % 11, y - 5 + i / 11, 1, 1});
-        }
-        int alpha = d.crossAlpha * 255 / 100 << 24;
-        if (d.crossOutline)
-            for (int[] q : r) c.fill(q[0] - 1, q[1] - 1, q[0] + q[2] + 1, q[1] + q[3] + 1, alpha);
-        for (int[] q : r) c.fill(q[0], q[1], q[0] + q[2], q[1] + q[3], alpha | (color & 0xFFFFFF));
-        m.pop();
-    }
-
-    static int armorCount() { return Config.data.armorHand ? 5 : 4; }
-    static int armorText() { return Config.data.armorDur > 0 && !Config.data.armorVertical ? 8 : 0; }
-    static int armorWidth() { var d = Config.data; return (d.armorVertical ? 48 : armorCount() * 20 + 2) * d.armorScale / 100; }
-    static int armorHeight() { var d = Config.data; return (d.armorVertical ? armorCount() * 20 + 2 : 22 + armorText()) * d.armorScale / 100; }
-
-    static void armor(DrawContext ctx, MinecraftClient mc) {
-        var d = Config.data;
-        int x = d.armorX, y = d.armorY;
-        if (x < 0) { x = ctx.getScaledWindowWidth() / 2 + 95; y = ctx.getScaledWindowHeight() - armorHeight(); }
-        x = Math.min(x, ctx.getScaledWindowWidth() - armorWidth());
-        y = Math.min(y, ctx.getScaledWindowHeight() - armorHeight());
-        EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND};
-        var m = ctx.getMatrices();
-        m.push();
-        m.translate(x, y, 0);
-        m.scale(d.armorScale / 100f, d.armorScale / 100f, 1);
-        int n = armorCount();
-        if (d.armorSlots) {
-            if (d.armorVertical) for (int i = 0; i < n; i++) frame(ctx, 0, i * 20, 21);
-            else frame(ctx, 0, armorText(), n * 20 + 1);
-        }
-        for (int i = 0; i < n; i++) {
-            ItemStack s = mc.player.getEquippedStack(slots[i]);
-            if (s.isEmpty()) continue;
-            int ix = d.armorVertical ? 3 : i * 20 + 3, iy = d.armorVertical ? i * 20 + 3 : armorText() + 3;
-            ctx.drawItem(s, ix, iy);
-            ctx.drawStackOverlay(mc.textRenderer, s, ix, iy);
-            if (d.armorDur > 0 && s.isDamageable()) {
-                int left = s.getMaxDamage() - s.getDamage(), pct = left * 100 / s.getMaxDamage();
-                m.push();
-                m.translate(d.armorVertical ? 25 : ix - 1, d.armorVertical ? iy + 5 : 1, 0);
-                m.scale(0.75f, 0.75f, 1);
-                ctx.drawTextWithShadow(mc.textRenderer, d.armorDur == 1 ? pct + "%" : String.valueOf(left), 0, 0,
-                        d.armorWarn && pct < 25 ? 0xFFFF5555 : Config.PALETTE[d.valueColor]);
-                m.pop();
-            }
-        }
-        m.pop();
-    }
-
-    // ramka jak w zwykłym hotbarze
-    private static void frame(DrawContext c, int x, int y, int width) {
-        Identifier hotbar = Identifier.ofVanilla("hud/hotbar");
-        c.drawGuiTexture(RenderLayer::getGuiTextured, hotbar, 182, 22, 0, 0, x, y, width, 22);
-        c.drawGuiTexture(RenderLayer::getGuiTextured, hotbar, 182, 22, 181, 0, x + width, y, 1, 22);
-    }
-
-    static void keys(DrawContext ctx, MinecraftClient mc, int x, int y) {
-        var o = mc.options;
-        var m = ctx.getMatrices();
-        float s = Config.data.keysScale / 100f;
-        m.push();
-        m.translate(x, y, 0);
-        m.scale(s, s, 1);
-        m.translate(-x, -y, 0);
-        cell(ctx, mc, "W", o.forwardKey, x + 20, y);
-        cell(ctx, mc, "A", o.leftKey, x, y + 20);
-        cell(ctx, mc, "S", o.backKey, x + 20, y + 20);
-        cell(ctx, mc, "D", o.rightKey, x + 40, y + 20);
-        m.pop();
-    }
-
-    private int label(DrawContext ctx, MinecraftClient mc, String a, int ca, String b, int cb, int y) {
-        var d = Config.data;
-        int wa = mc.textRenderer.getWidth(a), w = wa + mc.textRenderer.getWidth(b);
-        int x = d.hudRight ? (int) (ctx.getScaledWindowWidth() * 100f / d.hudScale) - w - 3 : 3;
-        if (d.hudBg) ctx.fill(x - 2, y - 1, x + w + 2, y + 10, 0x90000000);
-        ctx.drawText(mc.textRenderer, a, x, y, ca, d.hudShadow);
-        ctx.drawText(mc.textRenderer, b, x + wa, y, cb, d.hudShadow);
-        return y + 11;
-    }
-
-    private static void cell(DrawContext ctx, MinecraftClient mc, String t, KeyBinding k, int x, int y) {
-        ctx.fill(x, y, x + 18, y + 18, k.isPressed() ? 0x90FFFFFF : 0x90000000);
-        ctx.drawTextWithShadow(mc.textRenderer, t, x + 6, y + 5, 0xFFFFFFFF);
-    }
-}
+                if (d.grid.charAt(i) == '1') r.add(new int[]{x -
