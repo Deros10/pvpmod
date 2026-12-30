@@ -716,6 +716,8 @@ public class MenuScreen extends Screen {
             button("Polski", x + 8, top + 380, 145, !d.english, () -> d.english = false);
             button("English", x + 157, top + 380, 145, d.english, () -> d.english = true);
             sw("Kolorowe tła zakładek", top + 426, d.fancy, () -> d.fancy = !d.fancy);
+            sw("Menu główne FaronClient", top + 428, d.faronTitle, () -> { d.faronTitle = !d.faronTitle; FaronTitleScreen.vanilla = false; });
+            sw("Optymalizacja przy następnym starcie", top + 448, !d.optDone, () -> d.optDone = !d.optDone);
             button("Domyślne ustawienia", x + 80, top + 404, 150, false, () -> {
                 d.rounded = true; d.sound = true; d.anim = true; d.dim = false; d.menuAlpha = 100;
                 d.hudShadow = true; d.hudBg = false; d.hudRight = false; d.hudScale = 100;
@@ -826,14 +828,18 @@ public class MenuScreen extends Screen {
                 round(x + 8, by, 294, 30, 0xFF22222C);
                 c.drawTextWithShadow(textRenderer, e[0], x + 16, by + 5, 0xFFFFFFFF);
                 c.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(e[1], 205), x + 16, by + 17, 0xFF9090A0);
-                String state = have ? "● WŁĄCZONO" : "● WYŁĄCZONO";
+                var file = ModToggle.file(e[2]);
+                boolean off = file != null && ModToggle.disabled(file), waiting = file != null && ModToggle.pending.containsKey(file);
+                String state = waiting ? "po restarcie" : have ? "● WŁĄCZONY" : off ? "● WYŁĄCZONY" : "● BRAK";
                 c.getMatrices().push();
                 c.getMatrices().translate(x + 222 - textRenderer.getWidth(state) * 0.7f, by + 6, 0);
                 c.getMatrices().scale(0.7f, 0.7f, 1);
-                c.drawTextWithShadow(textRenderer, state, 0, 0, have ? 0xFF55FF77 : 0xFFFF6666);
+                c.drawTextWithShadow(textRenderer, state, 0, 0, waiting ? 0xFFFFCC44 : have ? 0xFF55FF77 : 0xFFFF6666);
                 c.getMatrices().pop();
-                button(have ? "Gotowe" : "Pobierz", x + 228, by + 7, 68, have, () -> {
-                    if (!have) net.minecraft.util.Util.getOperatingSystem().open("https://modrinth.com/mod/" + e[3]);
+                String label = waiting ? "Cofnij" : file == null ? (have ? "Masz" : "Pobierz") : off ? "Włącz" : "Wyłącz";
+                button(label, x + 228, by + 7, 68, have && !waiting, () -> {
+                    if (file != null) ModToggle.toggle(file);
+                    else if (!have) net.minecraft.util.Util.getOperatingSystem().open("https://modrinth.com/mod/" + e[3]);
                 });
             }
         } else {

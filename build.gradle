@@ -21,3 +21,7 @@ tones.eachWithIndex { t, a -> light.eachWithIndex { l, b -> (0..8).each { s ->
         [program:'minecraft:post/blit', inputs:[[sampler_name:'In', target:'swap']], output:'minecraft:main']]])
 }}}
 sourceSets.main.resources.srcDir(gen)
+
+processResources {
+    filesMatching('assets/pvpmod/font/*.json') { filter { it.replace('"oversample": 4', '"oversample": 2') } }
+}

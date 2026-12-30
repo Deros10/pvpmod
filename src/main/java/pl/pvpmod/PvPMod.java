@@ -39,7 +39,10 @@ public class PvPMod implements ClientModInitializer {
 
         Zoom.key = key("zoom", GLFW.GLFW_KEY_C);
 
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> ModToggle.apply());
+
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            Startup.tick(mc);
             Zoom.tick(mc);
             while (menu.wasPressed()) mc.setScreen(new MenuScreen());
             while (web.wasPressed()) { Config.data.web = !Config.data.web; Config.save(); }
