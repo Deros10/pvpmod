@@ -1,14 +1,13 @@
 package pl.pvpmod;
 
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.block.Blocks;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.ItemStack;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.option.KeyBinding;
@@ -17,12 +16,15 @@ import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexRendering;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public class PvPMod implements ClientModInitializer {
     private final List<BlockPos> webs = new ArrayList<>();
@@ -32,20 +34,33 @@ public class PvPMod implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         Config.load();
-        KeyBinding menu = key("config", GLFW.GLFW_KEY_RIGHT_SHIFT);
+        KeyBinding menu = key("menu", GLFW.GLFW_KEY_RIGHT_SHIFT);
+        KeyBinding menuAlt = key("menu_alt", GLFW.GLFW_KEY_K);
         KeyBinding web = key("web", GLFW.GLFW_KEY_UNKNOWN);
         KeyBinding particles = key("particles", GLFW.GLFW_KEY_UNKNOWN);
 
+        Zoom.key = key("zoom", GLFW.GLFW_KEY_C);
+
+        ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> ModToggle.apply());
+
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-            while (menu.wasPressed()) {
-                if (mc.currentScreen == null) mc.setScreen(new MenuScreen());
-            }
+            Startup.tick(mc);
+            Zoom.tick(mc);
+            while (menu.wasPressed()) mc.setScreen(new RightShiftConfigMenu(mc.currentScreen));
+            while (menuAlt.wasPressed()) mc.setScreen(new MenuScreen());
             while (web.wasPressed()) { Config.data.web = !Config.data.web; Config.save(); }
             while (particles.wasPressed()) { Config.data.noParticles = !Config.data.noParticles; Config.save(); }
             if (++ticks % 10 == 0) scan(mc);
             Effects.tick(mc);
+            Macros.tick(mc);
+            var p = mc.player;
+            if (p != null && Config.data.enabled && Config.data.autoSprint && mc.currentScreen == null
+                    && mc.options.forwardKey.isPressed() && !p.isSneaking() && !p.isUsingItem() && !p.horizontalCollision
+                    && (p.getHungerManager().getFoodLevel() > 6 || p.getAbilities().allowFlying))
+                p.setSprinting(true);
             Elements.tick(mc);
         });
+
         WorldRenderEvents.AFTER_TRANSLUCENT.register(this::outline);
         WorldRenderEvents.AFTER_TRANSLUCENT.register(Hitboxes::render);
         WorldRenderEvents.BLOCK_OUTLINE.register(BlockOverlay::render);
@@ -54,7 +69,7 @@ public class PvPMod implements ClientModInitializer {
 
     private static KeyBinding key(String name, int code) {
         return KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.faronboost." + name, InputUtil.Type.KEYSYM, code, "category.faronboost"));
+                "key.pvpmod." + name, InputUtil.Type.KEYSYM, code, "category.pvpmod"));
     }
 
     private void scan(MinecraftClient mc) {
@@ -82,8 +97,7 @@ public class PvPMod implements ClientModInitializer {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (!Config.data.enabled || mc.player == null || mc.options.hudHidden) return;
         int y = 2;
-        if (Config.fighting() && Config.data.combatText)
-            ctx.drawCenteredTextWithShadow(mc.textRenderer, "⚔ TRYB WALKI", ctx.getScaledWindowWidth() / 2, 4, 0xFFFF5555);
+        Zoom.hud(ctx, mc);
         if (Config.data.cross && mc.options.getPerspective().isFirstPerson()) crosshair(ctx);
         int n = Config.PALETTE[Config.data.nameColor], v = Config.PALETTE[Config.data.valueColor];
         float hs = Config.data.hudScale / 100f;
@@ -96,7 +110,7 @@ public class PvPMod implements ClientModInitializer {
             y = label(ctx, mc, "XYZ: ", n, p.getX() + " " + p.getY() + " " + p.getZ(), v, y);
         }
         if (Config.data.facing)
-            y = label(ctx, mc, "facing: ", n, mc.player.getHorizontalFacing().asString().toLowerCase(java.util.Locale.ROOT), v, y);
+            y = label(ctx, mc, "facing: ", n, mc.player.getHorizontalFacing().asString().toLowerCase(Locale.ROOT), v, y);
         if (Config.data.ping && mc.getNetworkHandler() != null) {
             var entry = mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
             if (entry != null) y = label(ctx, mc, "ping: ", n, String.valueOf(entry.getLatency()), v, y);
@@ -104,12 +118,13 @@ public class PvPMod implements ClientModInitializer {
         ctx.getMatrices().pop();
         y = (int) (y * hs);
         infoHeight = y;
-        if (!(mc.currentScreen instanceof HudEditScreen)) for (int i = 0; i < 6; i++) Elements.draw(ctx, mc, i);
+        if (!(mc.currentScreen instanceof HudEditScreen)) for (int i = 0; i < 7; i++) Elements.draw(ctx, mc, i);
         if (Config.data.armor && !(mc.currentScreen instanceof MoveScreen)) armor(ctx, mc);
         if (Config.data.keys && !(mc.currentScreen instanceof MoveScreen)) {
             int kx = Config.data.keysX, ky = Config.data.keysY;
             if (kx < 0) { kx = 2; ky = y; }
-            keys(ctx, mc, Math.min(kx, ctx.getScaledWindowWidth() - 58 * Config.data.keysScale / 100), Math.min(ky, ctx.getScaledWindowHeight() - 38 * Config.data.keysScale / 100));
+            keys(ctx, mc, Math.min(kx, ctx.getScaledWindowWidth() - 58 * Config.data.keysScale / 100),
+                    Math.min(ky, ctx.getScaledWindowHeight() - 38 * Config.data.keysScale / 100));
         }
     }
 
@@ -155,4 +170,88 @@ public class PvPMod implements ClientModInitializer {
                     for (int sy : new int[]{-1, 1}) r.add(new int[]{x + sx * i, y + sy * i, t, t});
         } else {
             for (int i = 0; i < Math.min(121, d.grid.length()); i++)
-                if (d.grid.charAt(i) == '1') r.add(new int[]{x -
+                if (d.grid.charAt(i) == '1') r.add(new int[]{x - 5 + i % 11, y - 5 + i / 11, 1, 1});
+        }
+        int alpha = d.crossAlpha * 255 / 100 << 24;
+        if (d.crossOutline)
+            for (int[] q : r) c.fill(q[0] - 1, q[1] - 1, q[0] + q[2] + 1, q[1] + q[3] + 1, alpha);
+        for (int[] q : r) c.fill(q[0], q[1], q[0] + q[2], q[1] + q[3], alpha | (color & 0xFFFFFF));
+        m.pop();
+    }
+
+    static int armorCount() { return Config.data.armorHand ? 5 : 4; }
+    static int armorText() { return Config.data.armorDur > 0 && !Config.data.armorVertical ? 8 : 0; }
+    static int armorWidth() { var d = Config.data; return (d.armorVertical ? 48 : armorCount() * 20 + 2) * d.armorScale / 100; }
+    static int armorHeight() { var d = Config.data; return (d.armorVertical ? armorCount() * 20 + 2 : 22 + armorText()) * d.armorScale / 100; }
+
+    static void armor(DrawContext ctx, MinecraftClient mc) {
+        var d = Config.data;
+        int x = d.armorX, y = d.armorY;
+        if (x < 0) { x = ctx.getScaledWindowWidth() / 2 + 95; y = ctx.getScaledWindowHeight() - armorHeight(); }
+        x = Math.min(x, ctx.getScaledWindowWidth() - armorWidth());
+        y = Math.min(y, ctx.getScaledWindowHeight() - armorHeight());
+        EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND};
+        var m = ctx.getMatrices();
+        m.push();
+        m.translate(x, y, 0);
+        m.scale(d.armorScale / 100f, d.armorScale / 100f, 1);
+        int n = armorCount();
+        if (d.armorSlots) {
+            if (d.armorVertical) for (int i = 0; i < n; i++) frame(ctx, 0, i * 20, 21);
+            else frame(ctx, 0, armorText(), n * 20 + 1);
+        }
+        for (int i = 0; i < n; i++) {
+            ItemStack s = mc.player.getEquippedStack(slots[i]);
+            if (s.isEmpty()) continue;
+            int ix = d.armorVertical ? 3 : i * 20 + 3, iy = d.armorVertical ? i * 20 + 3 : armorText() + 3;
+            ctx.drawItem(s, ix, iy);
+            ctx.drawStackOverlay(mc.textRenderer, s, ix, iy);
+            if (d.armorDur > 0 && s.isDamageable()) {
+                int left = s.getMaxDamage() - s.getDamage(), pct = left * 100 / s.getMaxDamage();
+                m.push();
+                m.translate(d.armorVertical ? 25 : ix - 1, d.armorVertical ? iy + 5 : 1, 0);
+                m.scale(0.75f, 0.75f, 1);
+                ctx.drawTextWithShadow(mc.textRenderer, d.armorDur == 1 ? pct + "%" : String.valueOf(left), 0, 0,
+                        d.armorWarn && pct < 25 ? 0xFFFF5555 : Config.PALETTE[d.valueColor]);
+                m.pop();
+            }
+        }
+        m.pop();
+    }
+
+    private static void frame(DrawContext c, int x, int y, int width) {
+        Identifier hotbar = Identifier.ofVanilla("hud/hotbar");
+        c.drawGuiTexture(RenderLayer::getGuiTextured, hotbar, 182, 22, 0, 0, x, y, width, 22);
+        c.drawGuiTexture(RenderLayer::getGuiTextured, hotbar, 182, 22, 181, 0, x + width, y, 1, 22);
+    }
+
+    static void keys(DrawContext ctx, MinecraftClient mc, int x, int y) {
+        var o = mc.options;
+        var m = ctx.getMatrices();
+        float s = Config.data.keysScale / 100f;
+        m.push();
+        m.translate(x, y, 0);
+        m.scale(s, s, 1);
+        m.translate(-x, -y, 0);
+        cell(ctx, mc, "W", o.forwardKey, x + 20, y);
+        cell(ctx, mc, "A", o.leftKey, x, y + 20);
+        cell(ctx, mc, "S", o.backKey, x + 20, y + 20);
+        cell(ctx, mc, "D", o.rightKey, x + 40, y + 20);
+        m.pop();
+    }
+
+    private int label(DrawContext ctx, MinecraftClient mc, String a, int ca, String b, int cb, int y) {
+        var d = Config.data;
+        int wa = mc.textRenderer.getWidth(a), w = wa + mc.textRenderer.getWidth(b);
+        int x = d.hudRight ? (int) (ctx.getScaledWindowWidth() * 100f / d.hudScale) - w - 3 : 3;
+        if (d.hudBg) ctx.fill(x - 2, y - 1, x + w + 2, y + 10, 0x90000000);
+        ctx.drawText(mc.textRenderer, a, x, y, ca, d.hudShadow);
+        ctx.drawText(mc.textRenderer, b, x + wa, y, cb, d.hudShadow);
+        return y + 11;
+    }
+
+    private static void cell(DrawContext ctx, MinecraftClient mc, String t, KeyBinding k, int x, int y) {
+        ctx.fill(x, y, x + 18, y + 18, k.isPressed() ? 0x90FFFFFF : 0x90000000);
+        ctx.drawTextWithShadow(mc.textRenderer, t, x + 6, y + 5, 0xFFFFFFFF);
+    }
+}
