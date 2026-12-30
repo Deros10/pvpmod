@@ -29,16 +29,12 @@ import java.util.Locale;
 public class PvPMod implements ClientModInitializer {
     private final List<BlockPos> webs = new ArrayList<>();
     private int ticks;
+    private boolean rightShiftWasDown;
     static int infoHeight = 50;
 
     @Override
     public void onInitializeClient() {
         Config.load();
-        KeyBinding menu = key("menu", GLFW.GLFW_KEY_RIGHT_SHIFT);
-        KeyBinding menuAlt = key("menu_alt", GLFW.GLFW_KEY_K);
-        KeyBinding web = key("web", GLFW.GLFW_KEY_UNKNOWN);
-        KeyBinding particles = key("particles", GLFW.GLFW_KEY_UNKNOWN);
-
         Zoom.key = key("zoom", GLFW.GLFW_KEY_C);
 
         ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> ModToggle.apply());
@@ -46,18 +42,18 @@ public class PvPMod implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             Startup.tick(mc);
             Zoom.tick(mc);
-            while (menu.wasPressed()) {
-                if (!(mc.currentScreen instanceof RightShiftConfigMenu)) {
-                    mc.setScreen(new RightShiftConfigMenu(mc.currentScreen));
+
+            long window = mc.getWindow().getHandle();
+            boolean rightShiftDown = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_RIGHT_SHIFT) == GLFW.GLFW_PRESS;
+            if (rightShiftDown && !rightShiftWasDown) {
+                if (mc.currentScreen == null) {
+                    mc.setScreen(new RightShiftConfigMenu(null));
+                } else if (mc.currentScreen instanceof RightShiftConfigMenu) {
+                    mc.setScreen(null);
                 }
             }
-            while (menuAlt.wasPressed()) {
-                if (!(mc.currentScreen instanceof MenuScreen)) {
-                    mc.setScreen(new MenuScreen());
-                }
-            }
-            while (web.wasPressed()) { Config.data.web = !Config.data.web; Config.save(); }
-            while (particles.wasPressed()) { Config.data.noParticles = !Config.data.noParticles; Config.save(); }
+            rightShiftWasDown = rightShiftDown;
+
             if (++ticks % 10 == 0) scan(mc);
             Effects.tick(mc);
             Macros.tick(mc);
