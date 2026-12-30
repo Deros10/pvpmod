@@ -46,8 +46,16 @@ public class PvPMod implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             Startup.tick(mc);
             Zoom.tick(mc);
-            while (menu.wasPressed()) mc.setScreen(new RightShiftConfigMenu(mc.currentScreen));
-            while (menuAlt.wasPressed()) mc.setScreen(new MenuScreen());
+            while (menu.wasPressed()) {
+                if (!(mc.currentScreen instanceof RightShiftConfigMenu)) {
+                    mc.setScreen(new RightShiftConfigMenu(mc.currentScreen));
+                }
+            }
+            while (menuAlt.wasPressed()) {
+                if (!(mc.currentScreen instanceof MenuScreen)) {
+                    mc.setScreen(new MenuScreen());
+                }
+            }
             while (web.wasPressed()) { Config.data.web = !Config.data.web; Config.save(); }
             while (particles.wasPressed()) { Config.data.noParticles = !Config.data.noParticles; Config.save(); }
             if (++ticks % 10 == 0) scan(mc);
