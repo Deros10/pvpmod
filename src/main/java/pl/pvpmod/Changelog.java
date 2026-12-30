@@ -1,14 +1,1 @@
-package pl.pvpmod;
 
-import java.util.List;
-
-// historia aktualizacji: pierwszy element to tytuł, reszta to zmiany
-public class Changelog {
-    public static final List<String[]> entries = List.of(
-            new String[]{"NOWE", "Aktualizacje widać od razu", "Usunięty napis o trybie walki", "Usunięty panel Voice Chat"},
-            new String[]{"Aktualizacja 11", "Motywy na jednym ekranie", "Płynniejsze czcionki i nowe ikony"},
-            new String[]{"Aktualizacja 10", "Zoom i nowe mody w Dodatkach"},
-            new String[]{"Aktualizacja 9", "Inventory HUD i animacje menu"},
-            new String[]{"Aktualizacja 8", "Nowa nazwa FaronBoost i logo"},
-            new String[]{"Aktualizacja 7", "Układ ekranu: wszystko w jednym edytorze"});
-}
