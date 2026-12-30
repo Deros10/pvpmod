@@ -2,7 +2,6 @@ package pl.pvpmod;
 
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
 import net.minecraft.client.gui.screen.option.OptionsScreen;
 import net.minecraft.client.gui.screen.world.SelectWorldScreen;
@@ -21,8 +20,7 @@ public class FaronTitleScreen extends Screen {
         int x = width / 2 - 100, y = height / 2 - 52;
         add("Tryb wieloosobowy", x, y, 200, () -> client.setScreen(new MultiplayerScreen(this)));
         add("Gra jednoosobowa", x, y + 24, 200, () -> client.setScreen(new SelectWorldScreen(this)));
-        add("Ustawienia MC", x, y + 48, 98, () -> client.setScreen(new OptionsScreen(this, client.options)));
-        add("Zwykłe menu", x + 102, y + 48, 98, () -> { vanilla = true; client.setScreen(new TitleScreen()); });
+        add("Ustawienia MC", x, y + 48, 200, () -> client.setScreen(new OptionsScreen(this, client.options)));
         add("Wyjdź z gry", x, y + 72, 200, client::scheduleStop);
     }
 
@@ -55,7 +53,6 @@ public class FaronTitleScreen extends Screen {
         c.drawCenteredTextWithShadow(textRenderer, "FARONCLIENT", 0, 0, BLUE);
         m.pop();
         c.drawCenteredTextWithShadow(textRenderer, "Minecraft 1.21.4  |  Fabric  |  FaronBoost", width / 2, y + 36, 0xFF8090B0);
-        c.drawCenteredTextWithShadow(textRenderer, "K w grze: menu moda", width / 2, y + 180, 0xFF607090);
         for (var child : children()) ((net.minecraft.client.gui.widget.ClickableWidget) child).render(c, mx, my, delta);
     }
 
