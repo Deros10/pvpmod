@@ -7,37 +7,15 @@ import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.client.gui.widget.ClickableWidget;
 import net.minecraft.text.Text;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(TitleScreen.class)
 public abstract class TitleScreenMixin extends Screen {
 
-    @Shadow
-    private net.minecraft.client.gui.screen.SplashTextRenderer splashText;
-
     protected TitleScreenMixin(Text title) {
         super(title);
-    }
-
-    @Inject(method = "init", at = @At("TAIL"))
-    private void faronclient$cleanSplash(CallbackInfo ci) {
-        this.splashText = null;
-    }
-
-    @Redirect(
-            method = "render",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/LogoDrawer;draw(Lnet/minecraft/client/gui/DrawContext;IF)V"
-            ),
-            require = 0
-    )
-    private void faronclient$hideDefaultLogo(Object logoDrawer, DrawContext context, int screenWidth, float alpha) {
-        // Ukrywa domyślne logo Mojang/Minecraft, żeby nie kolidowało z FARONCLIENT
     }
 
     @Inject(method = "renderPanoramaBackground", at = @At("HEAD"), cancellable = true)
@@ -53,7 +31,6 @@ public abstract class TitleScreenMixin extends Screen {
 
     @Inject(method = "render", at = @At("TAIL"))
     private void faronclient$afterRender(DrawContext context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
-        // 1. Delikatne obramowanie i podświetlenie samych przycisków (bez duplikowania tekstu)
         for (Element element : this.children()) {
             if (element instanceof ClickableWidget widget && widget.visible) {
                 int x = widget.getX();
@@ -70,9 +47,8 @@ public abstract class TitleScreenMixin extends Screen {
             }
         }
 
-        // 2. Czysty nagłówek FARONCLIENT na górze
         int centerX = this.width / 2;
-        int headerY = 26;
+        int headerY = 24;
 
         context.getMatrices().push();
         context.getMatrices().translate(centerX, headerY, 0);
@@ -88,7 +64,6 @@ public abstract class TitleScreenMixin extends Screen {
                 0xFF7DD3FC
         );
 
-        // 3. Mała karta informacyjna w lewym górnym rogu
         int cardX = 14;
         int cardY = 14;
         int cardW = 148;
@@ -100,10 +75,8 @@ public abstract class TitleScreenMixin extends Screen {
     }
 
     private void faronclient$drawBackground(DrawContext context) {
-        // Głęboki gradient nocnego błękitu
         context.fillGradient(0, 0, this.width, this.height, 0xFF040B16, 0xFF0B254A);
 
-        // Subtelny panel centralny pod przyciskami (bez ostrej ramki wokół całego ekranu)
         int panelW = Math.min(280, this.width - 60);
         int panelTop = 76;
         int panelBottom = this.height - 34;
