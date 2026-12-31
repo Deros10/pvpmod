@@ -2,23 +2,17 @@ package pl.pvpmod;
 
 import java.util.List;
 
+// historia aktualizacji: pierwszy element to tytuł, reszta to zmiany
 public class Changelog {
     public static final List<String[]> entries = List.of(
-            new String[]{
-                    "v1.7 - Pojedynczy napis Konfiguracja",
-                    "Usunięto górny napis Konfiguracja w RightShiftConfigMenu, zostawiając samo logo",
-                    "Zostawiono jeden napis Konfiguracja na niebieskim przycisku"
-            },
-            new String[]{
-                    "v1.6 - Odznaka FaronBoost & Czysty Shift",
-                    "Dodano zaokrągloną odznakę z błyskawicą (drawBadgeLogo) w FaronTitleScreen i MenuScreen",
-                    "Usunięto przycisk 'Zwykłe menu' z prawego dolnego rogu ekranu głównego",
-                    "W RightShiftConfigMenu usunięto tło oraz napis 'ESC lub prawy Shift, aby wrócić do gry'"
-            },
-            new String[]{
-                    "v1.5 - Niebieskie Menu & Animowane Tło",
-                    "Kryjące niebieskie tło z animowanymi pasami i cząsteczkami",
-                    "Poprawione logo błyskawicy w niebieskim kolorze"
-            }
-    );
+            new String[]{"NOWE", "Czystsze menu pod prawym Shiftem", "Logo FaronBoost w menu moda"},
+            new String[]{"Aktualizacja 15", "Menu tylko pod prawym Shiftem", "Motion Blur wrócił, delikatniejszy"},
+            new String[]{"Aktualizacja 14", "Menu FARON CLIENT pod prawym Shiftem", "ID moda: faronboost", "Motion Blur usunięty, psuł obraz"},
+            new String[]{"Aktualizacja 13", "Menu główne FaronClient", "Włączanie i wyłączanie modów w Dodatkach"},
+            new String[]{"Aktualizacja 12", "Aktualizacje widać od razu", "Usunięty napis o trybie walki", "Usunięty panel Voice Chat"},
+            new String[]{"Aktualizacja 11", "Motywy na jednym ekranie", "Płynniejsze czcionki i nowe ikony"},
+            new String[]{"Aktualizacja 10", "Zoom i nowe mody w Dodatkach"},
+            new String[]{"Aktualizacja 9", "Inventory HUD i animacje menu"},
+            new String[]{"Aktualizacja 8", "Nowa nazwa FaronBoost i logo"},
+            new String[]{"Aktualizacja 7", "Układ ekranu: wszystko w jednym edytorze"});
 }
