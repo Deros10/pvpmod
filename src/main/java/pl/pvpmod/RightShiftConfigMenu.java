@@ -54,6 +54,10 @@ public class RightShiftConfigMenu extends Screen {
     private Btn config;
     private Btn closeBtn;
 
+    public RightShiftConfigMenu() {
+        this(null);
+    }
+
     public RightShiftConfigMenu(Screen parent) {
         super(Text.literal("FaronBoost Config"));
         this.parent = parent;
@@ -103,7 +107,7 @@ public class RightShiftConfigMenu extends Screen {
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (config != null && config.clicked(mouseX, mouseY, button)) {
             if (this.client != null) {
-                this.client.setScreen(new ConfigScreen(this));
+                this.client.setScreen(new MenuScreen());
             }
             return true;
         }
