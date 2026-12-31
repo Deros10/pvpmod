@@ -498,4 +498,195 @@ public class MenuScreen extends Screen {
             slider("Ręka: góra / dół", top + 68, d.tHandY, -60, 60, v -> d.tHandY = v);
             slider("Animacja użycia %", top + 94, d.tPop, 10, 100, v -> d.tPop = v);
             slider("Animacja: lewo / prawo", top + 120, d.tX, -80, 80, v -> d.tX = v);
-            slider("Animacja: góra / dół", top + 146, d.t
+            slider("Animacja: góra / dół", top + 146, d.tY, -80, 80, v -> d.tY = v);
+            toggle(0, top + 176, "Ukryj animację", d.totemHide, () -> d.totemHide = !d.totemHide);
+            toggle(1, top + 176, "Bez cząsteczek", d.totemNoParticles, () -> d.totemNoParticles = !d.totemNoParticles);
+            button("Resetuj", x + 105, top + 198, 100, false, () -> { d.tHand = 70; d.tHandY = 0; d.tPop = 50; d.tX = 0; d.tY = 0; d.totemHide = false; d.totemNoParticles = false; });
+        } else if (page.equals("Obrys bloku")) {
+            button(d.overlay ? "WŁĄCZONE" : "WYŁĄCZONE", x + 80, top + 20, 150, d.overlay, () -> d.overlay = !d.overlay);
+            swatches("Kolor", top + 42, d.ovColor, v -> d.ovColor = v);
+            toggle(0, top + 76, "Wypełnienie", d.ovFill, () -> d.ovFill = !d.ovFill);
+            toggle(1, top + 76, "Tęcza", d.ovRainbow, () -> d.ovRainbow = !d.ovRainbow);
+            slider("Widoczność wypełnienia %", top + 100, d.ovAlpha, 5, 80, v -> d.ovAlpha = v);
+        } else if (page.equals("Muzyka")) {
+            int[] box = Elements.box(c, client, 2); var ms = c.getMatrices(); boolean was = d.music; d.music = true;
+            ms.push(); ms.translate(x + 155 - box[2] / 2f - box[0], top + 20 - box[1], 0); Elements.draw(c, client, 2); ms.pop(); d.music = was;
+            slider("Wielkość %", top + 188, d.esize[2], 40, 250, v -> d.esize[2] = v);
+            sw("Tło widżetu", top + 216, !d.noBg[2], () -> d.noBg[2] = !d.noBg[2]);
+            sw("Cień tekstu", top + 236, !d.noShadow[2], () -> d.noShadow[2] = !d.noShadow[2]);
+            button("<< Wstecz", x + 8, top + 58, 95, false, () -> Music.key(177));
+            button("Play / Pauza", x + 107, top + 58, 95, false, () -> Music.key(179));
+            button("Dalej >>", x + 206, top + 58, 95, false, () -> Music.key(176));
+            sw("Widżet na ekranie", top + 80, d.music, () -> d.music = !d.music);
+            sw("Pokaż wykonawcę", top + 100, d.musicArtist, () -> d.musicArtist = !d.musicArtist);
+            sw("Animowane słupki", top + 120, d.musicBars, () -> d.musicBars = !d.musicBars);
+            String[] looks = {"Ciemny", "Kolor motywu", "Szklany"};
+            for (int i = 0; i < 3; i++) { int n = i; button(looks[i], x + 8 + i * 99, top + 142, 95, d.musicStyle == i, () -> d.musicStyle = n); }
+            button("Przesuń i zmień rozmiar", x + 60, top + 164, 190, false, () -> { d.music = true; client.setScreen(new HudEditScreen(2)); });
+        } else if (page.equals("Auto FPS")) {
+            c.drawCenteredTextWithShadow(textRenderer, Lang.t("Gdy FPS spada, mod zmniejsza zasięg widzenia,"), x + 155, top + 22, 0xFF9090A0);
+            c.drawCenteredTextWithShadow(textRenderer, Lang.t("a gdy FPS wraca, przywraca go z powrotem"), x + 155, top + 34, 0xFF9090A0);
+            sw("Auto FPS", top + 50, d.autoFps, () -> d.autoFps = !d.autoFps);
+            slider("Chcę mieć co najmniej FPS", top + 74, d.autoTarget, 30, 240, v -> d.autoTarget = v);
+            c.drawCenteredTextWithShadow(textRenderer, "Teraz: " + client.getCurrentFps() + " FPS, zasięg " + client.options.getViewDistance().getValue(), x + 155, top + 106, a);
+        } else if (page.equals("Podgląd shulkera")) {
+            header("Podgląd", top + 20);
+            var items = net.minecraft.util.collection.DefaultedList.ofSize(27, ItemStack.EMPTY);
+            items.set(0, new ItemStack(Items.TOTEM_OF_UNDYING)); items.set(1, new ItemStack(Items.GOLDEN_APPLE, 32));
+            items.set(2, new ItemStack(Items.ENDER_PEARL, 16)); items.set(9, new ItemStack(Items.OBSIDIAN, 64)); items.set(10, new ItemStack(Items.END_CRYSTAL, 64));
+            ShulkerPreview.draw(c, x + 155 - ShulkerPreview.width() / 2, top + 40, items, "Shulker");
+            int t = top + 48 + ShulkerPreview.height(items);
+            header("Ustawienia", t);
+            opt("Podgląd shulkera", "Zawartość po najechaniu myszką", t + 18, d.shulker, () -> d.shulker = !d.shulker);
+            opt("Nazwy przedmiotów", "Lista z ilością pod okienkiem", t + 48, d.shNames, () -> d.shNames = !d.shNames);
+            slider("Wielkość %", t + 80, d.shScale, 60, 180, v -> d.shScale = v);
+            sw("Tylko z klawiszem Shift", t + 106, d.shShift, () -> d.shShift = !d.shShift);
+            sw("Pokazuj też puste", t + 126, d.shEmpty, () -> d.shEmpty = !d.shEmpty);
+            sw("Licznik zajętych miejsc", t + 146, d.shCount, () -> d.shCount = !d.shCount);
+            slider("Przesunięcie w bok", t + 172, d.shX, -100, 100, v -> d.shX = v);
+            slider("Przesunięcie góra / dół", t + 198, d.shY, -100, 100, v -> d.shY = v);
+            button("Przywróć domyślne", x + 80, t + 228, 150, false, () -> { d.shShift = false; d.shEmpty = false; d.shCount = false; d.shX = 0; d.shY = 0; d.shNames = false; d.shBorder = true; d.shScale = 100; d.shAlpha = 90; d.shPos = 0; });
+        } else if (page.equals("Inventory HUD")) {
+            c.drawCenteredTextWithShadow(textRenderer, Lang.t("Zawartość głównej części ekwipunku"), x + 155, top + 22, 0xFF9090A0);
+            sw("Włącz modyfikację", top + 36, d.invHud, () -> d.invHud = !d.invHud);
+            slider("Skala %", top + 62, d.esize[6], 50, 200, v -> d.esize[6] = v);
+            header("Wygląd", top + 92);
+            button("Układ: " + new String[]{"poziomy 9×3", "pionowy 3×9", "długi pasek"}[d.invLayout], x + 8, top + 168, 294, false, () -> d.invLayout = (d.invLayout + 1) % 3);
+            button("Kolor tła: " + new String[]{"ciemny", "jak w grze", "motyw"}[d.invStyle], x + 8, top + 188, 294, false, () -> d.invStyle = (d.invStyle + 1) % 3);
+            sw("Ukryj puste pola", top + 208, d.invHide, () -> d.invHide = !d.invHide);
+            sw("Tło", top + 110, !d.noBg[6], () -> d.noBg[6] = !d.noBg[6]);
+            button("Zmień położenie i rozmiar", x + 8, top + 136, 145, false, () -> { d.invHud = true; client.setScreen(new HudEditScreen(6)); });
+            button("Przywróć domyślne", x + 157, top + 136, 145, false, () -> { d.ex[6] = -1; d.ey[6] = -1; d.esize[6] = 100; d.noBg[6] = false; });
+        } else if (page.equals("Zoom")) {
+            c.drawCenteredTextWithShadow(textRenderer, Lang.t("Przytrzymaj: ") + "C", x + 155, top + 20, 0xFF9090A0);
+            sw("Włącz Zoom", top + 34, d.zoom, () -> d.zoom = !d.zoom);
+            slider("Przybliżenie x", top + 58, d.zoomPower, 2, 10, v -> d.zoomPower = v);
+            sw("Płynne przybliżanie", top + 86, d.zoomSmooth, () -> d.zoomSmooth = !d.zoomSmooth);
+            slider("Szybkość", top + 110, d.zoomSpeed, 4, 30, v -> d.zoomSpeed = v);
+            sw("Kółko myszy zmienia zoom", top + 138, d.zoomScroll, () -> d.zoomScroll = !d.zoomScroll);
+            sw("Spokojna (filmowa) kamera", top + 158, d.zoomCinema, () -> d.zoomCinema = !d.zoomCinema);
+            sw("Ukryj rękę", top + 178, d.zoomHand, () -> d.zoomHand = !d.zoomHand);
+            sw("Pokaż, ile przybliżasz", top + 198, d.zoomText, () -> d.zoomText = !d.zoomText);
+            sw("Ciemna ramka", top + 218, d.zoomFrame, () -> d.zoomFrame = !d.zoomFrame);
+            sw("Klik zamiast trzymania", top + 238, d.zoomToggle, () -> d.zoomToggle = !d.zoomToggle);
+            button("Przywróć najlepsze ustawienia", x + 55, top + 262, 200, true, () -> { d.zoom = true; d.zoomPower = 4; d.zoomSpeed = 14; d.zoomSmooth = true; d.zoomScroll = true; d.zoomStep = 1; d.zoomCinema = false; d.zoomHand = true; d.zoomText = true; d.zoomFrame = false; d.zoomToggle = false; });
+        } else if (page.equals("Motion Blur")) {
+            c.drawCenteredTextWithShadow(textRenderer, Lang.t("Smuga za obrazem przy ruchu"), x + 155, top + 22, 0xFF9090A0);
+            button(d.blur ? "WŁĄCZONE" : "WYŁĄCZONE", x + 80, top + 36, 150, d.blur, () -> d.blur = !d.blur);
+            slider("Siła %", top + 58, d.blurPower, 10, 60, v -> d.blurPower = v);
+            button("Delikatny", x + 8, top + 88, 95, d.blurPower == 20, () -> d.blurPower = 20);
+            button("Średni", x + 107, top + 88, 95, d.blurPower == 35, () -> d.blurPower = 35);
+            button("Mocny", x + 206, top + 88, 95, d.blurPower == 50, () -> d.blurPower = 50);
+            button("Tylko przy obracaniu kamery", x + 60, top + 110, 190, d.blurMove, () -> d.blurMove = !d.blurMove);
+        } else {
+            int t = top + 22;
+            toggle(0, t, "Gracze", d.hbPlayers, () -> d.hbPlayers = !d.hbPlayers); toggle(1, t, "Moby", d.hbMobs, () -> d.hbMobs = !d.hbMobs);
+            toggle(2, t, "Przedmioty", d.hbItems, () -> d.hbItems = !d.hbItems); toggle(3, t, "Pociski", d.hbArrows, () -> d.hbArrows = !d.hbArrows);
+            toggle(4, t, "Mój hitbox (F5)", d.hbSelf, () -> d.hbSelf = !d.hbSelf); toggle(5, t, "Linia oczu", d.hbEye, () -> d.hbEye = !d.hbEye);
+            toggle(6, t, "Kierunek patrzenia", d.hbLook, () -> d.hbLook = !d.hbLook);
+            swatches("Zwykły kolor", t + 82, d.hbColor, v -> d.hbColor = v); swatches("Gdy celujesz", t + 114, d.hbTarget, v -> d.hbTarget = v);
+            swatches("Gdy dostaje obrażenia", t + 146, d.hbHurt, v -> d.hbHurt = v); slider("Zasięg (kratki)", t + 180, d.hbRange, 8, 64, v -> d.hbRange = v);
+        }
+    }
+
+    private void renderTab(int top, int a) {
+        var d = Config.data;
+        if (tab == 4) {
+            header("Wybierz kolor", top);
+            var ord = themeOrder(); String hovered = null;
+            for (int k = 0; k < ord.size(); k++) {
+                int n = ord.get(k), cx = x + 25 + k % 8 * 37, cy = top + 31 + k / 8 * 27;
+                if (d.theme == n) dot(cx, cy, 13, 0xFFFFFFFF);
+                dot(cx, cy, over(cx - 13, cy - 13, 26, 26) ? 12 : 11, colorOf(n));
+                if (over(cx - 13, cy - 13, 26, 26)) hovered = Config.THEMES[n];
+                hits.add(new Hit(cx - 13, cy - 13, 26, 26, () -> d.theme = n, null));
+            }
+            int t = top + 34 + (ord.size() + 7) / 8 * 27;
+            c.drawCenteredTextWithShadow(textRenderer, hovered != null ? hovered : Config.THEMES[Math.min(d.theme, Config.THEMES.length - 1)], x + 155, t - 12, 0xFFFFFFFF);
+            round(x + 8, t, 294, 18, 0xFF000000 | d.r << 16 | d.g << 8 | d.b);
+            c.drawCenteredTextWithShadow(textRenderer, Lang.t(d.theme == 5 ? "Używasz własnego koloru" : "Kliknij, by użyć własnego"), x + 155, t + 5, 0xFFFFFFFF);
+            hits.add(new Hit(x + 8, t, 294, 18, () -> d.theme = 5, null));
+            slider("Czerwony", t + 23, d.r, 0, 255, v -> { d.r = v; d.theme = 5; });
+            slider("Zielony", t + 48, d.g, 0, 255, v -> { d.g = v; d.theme = 5; });
+            slider("Niebieski", t + 73, d.b, 0, 255, v -> { d.b = v; d.theme = 5; });
+        } else if (tab == 5) {
+            for (int i = 0; i < Fonts.NAMES.length; i++) {
+                int n = i; button(Text.literal(Fonts.NAMES[i]).setStyle(Style.EMPTY.withFont(Fonts.id(i))), x + 8 + i % 3 * 99, top + i / 3 * 20, 96, d.font == i, () -> d.font = n);
+            }
+        } else if (tab == 6) {
+            swatches("Kolor nazw: FPS, XYZ, facing, ping", top, d.nameColor, v -> d.nameColor = v);
+            swatches("Kolor liczb i kierunku", top + 36, d.valueColor, v -> d.valueColor = v);
+            c.drawCenteredTextWithShadow(textRenderer, Lang.t("Zmienia napisy w lewym górnym rogu"), x + 155, top + 80, 0xFF9090A0);
+        } else if (tab == 7) {
+            button(d.colorOn ? "Kolory: WŁĄCZONE" : "Kolory: WYŁĄCZONE", x + 80, top, 150, d.colorOn, () -> d.colorOn = !d.colorOn);
+            slider("Nasycenie (0-8)", top + 20, d.sat, 0, 8, v -> d.sat = v); slider("Jasność (0-4)", top + 46, d.bright, 0, 4, v -> d.bright = v);
+            String[] tones = {"Normalny", "Ciepły", "Zimny", "Różowy", "Zielony", "Fiolet", "Złoty", "Noc"};
+            for (int i = 0; i < tones.length; i++) { int n = i; button(tones[i], x + 8 + i % 4 * 74, top + 76 + i / 4 * 20, 70, d.tone == i, () -> d.tone = n); }
+            button("Żywe PvP", x + 8, top + 122, 95, false, () -> { d.colorOn = true; d.sat = 6; d.bright = 3; d.tone = 0; });
+            button("Czarno-białe", x + 107, top + 122, 95, false, () -> { d.colorOn = true; d.sat = 0; d.bright = 2; d.tone = 0; });
+            button("Resetuj", x + 206, top + 122, 95, false, () -> { d.colorOn = false; d.sat = 4; d.bright = 2; d.tone = 0; });
+        } else if (tab == 8) {
+            button("Domyślne", x + 8, top, 95, false, () -> view(0, 0, 0, 100)); button("Małe ręce", x + 107, top, 95, false, () -> view(0, 0, 0, 65)); button("Nisko", x + 206, top, 95, false, () -> view(0, -25, 0, 85));
+            button("Ukryj drugą rękę", x + 80, top + 20, 150, d.hideOff, () -> d.hideOff = !d.hideOff);
+            slider("Lewo / prawo", top + 42, d.vx, -100, 100, v -> d.vx = v); slider("Góra / dół", top + 68, d.vy, -100, 100, v -> d.vy = v); slider("Bliżej / dalej", top + 94, d.vz, -100, 100, v -> d.vz = v);
+            slider("Rozmiar %", top + 120, d.vsize, 30, 150, v -> d.vsize = v); slider("Obrót w bok", top + 146, d.vrot, -180, 180, v -> d.vrot = v); slider("Pochylenie", top + 172, d.vrx, -180, 180, v -> d.vrx = v); slider("Przechył", top + 198, d.vrz, -180, 180, v -> d.vrz = v);
+        } else if (tab == 11) {
+            var o = client.options; var rt = Runtime.getRuntime();
+            long used = (rt.totalMemory() - rt.freeMemory()) >> 20, max = Math.max(1, rt.maxMemory() >> 20);
+            int cores = rt.availableProcessors(), fps = client.getCurrentFps(), pct = (int) (used * 100 / max);
+            fpsHistory[(int) (System.currentTimeMillis() / 250 % fpsHistory.length)] = fps;
+            header("Na żywo", top);
+            String[][] tiles = {{"FPS", String.valueOf(fps)}, {"RAM", pct + "%"}, {"Wątki CPU", String.valueOf(cores)}};
+            for (int i = 0; i < 3; i++) { round(x + 8 + i * 99, top + 18, 95, 34, 0xFF22222C); c.drawCenteredTextWithShadow(textRenderer, tiles[i][1], x + 55 + i * 99, top + 24, i == 1 && pct > 85 ? 0xFFFF5555 : a); c.drawCenteredTextWithShadow(textRenderer, tiles[i][0], x + 55 + i * 99, top + 38, 0xFF9090A0); }
+            round(x + 8, top + 56, 294, 40, 0xFF22222C); int peak = 60;
+            for (int v : fpsHistory) peak = Math.max(peak, v);
+            for (int i = 0; i < fpsHistory.length; i++) c.fill(x + 11 + i * 6, top + 93 - fpsHistory[i] * 34 / peak, x + 15 + i * 6, top + 93, a);
+            c.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(String.valueOf(org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_RENDERER)), 290), x + 10, top + 100, 0xFFD0D0DC);
+            c.drawTextWithShadow(textRenderer, "RAM: " + used + " / " + max + " MB", x + 10, top + 112, 0xFFD0D0DC);
+            header("Gotowe ustawienia", top + 126);
+            int rank = cores >= 12 && max >= 3500 ? 2 : cores >= 6 && max >= 2000 ? 1 : 0;
+            button("Dobierz za mnie: " + new String[]{"Słaby", "Średni", "Mocny"}[rank], x + 8, top + 144, 294, true, () -> preset(new int[]{6, 10, 16}[rank], new int[]{5, 8, 12}[rank], new int[]{60, 144, 260}[rank], rank == 0));
+            button("Słaby", x + 8, top + 164, 95, false, () -> preset(6, 5, 60, true)); button("Średni", x + 107, top + 164, 95, false, () -> preset(10, 8, 144, false)); button("Mocny", x + 206, top + 164, 95, false, () -> preset(16, 12, 260, false));
+            slider("Zasięg widzenia", top + 186, o.getViewDistance().getValue(), 2, 16, v -> o.getViewDistance().setValue(v)); slider("Symulacja", top + 212, o.getSimulationDistance().getValue(), 5, 12, v -> o.getSimulationDistance().setValue(v)); slider("Limit FPS", top + 238, o.getMaxFps().getValue(), 30, 260, v -> o.getMaxFps().setValue(v / 10 * 10));
+            header("Obraz i płynność", top + 268);
+            opt("VSync", "Bez rozrywania obrazu, ale może obniżyć FPS", top + 286, o.getEnableVsync().getValue(), () -> o.getEnableVsync().setValue(!o.getEnableVsync().getValue()));
+            opt("Chmury", "Wyłącz, żeby zyskać trochę FPS", top + 314, o.getCloudRenderMode().getValue() != CloudRenderMode.OFF, () -> o.getCloudRenderMode().setValue(o.getCloudRenderMode().getValue() == CloudRenderMode.OFF ? CloudRenderMode.FANCY : CloudRenderMode.OFF));
+            opt("Cienie postaci", "Małe kółka pod graczami i mobami", top + 342, o.getEntityShadows().getValue(), () -> o.getEntityShadows().setValue(!o.getEntityShadows().getValue()));
+            opt("Bujanie kamery", "Ruch kamery przy chodzeniu", top + 370, o.getBobView().getValue(), () -> o.getBobView().setValue(!o.getBobView().getValue()));
+            opt("Auto FPS", "Zmniejsza zasięg, gdy gra zwalnia", top + 398, d.autoFps, () -> d.autoFps = !d.autoFps);
+            slider("Przejścia biomów (mniej = więcej FPS)", top + 428, o.getBiomeBlendRadius().getValue(), 0, 7, v -> o.getBiomeBlendRadius().setValue(v));
+            slider("Zasięg mobów % (mniej = więcej FPS)", top + 454, (int) Math.round(o.getEntityDistanceScaling().getValue() * 100), 50, 200, v -> o.getEntityDistanceScaling().setValue(v / 25 * 0.25));
+            c.drawCenteredTextWithShadow(textRenderer, Lang.t("Więcej RAM ustawisz w launcherze (-Xmx4G)"), x + 155, top + 484, 0xFF9090A0);
+            opt("Pełny ekran", "Zwykle daje trochę więcej FPS", top + 498, o.getFullscreen().getValue(), () -> o.getFullscreen().setValue(!o.getFullscreen().getValue()));
+            opt("Połysk zaklęć", "Fioletowy blask na przedmiotach", top + 526, o.getGlintStrength().getValue() > 0, () -> o.getGlintStrength().setValue(o.getGlintStrength().getValue() > 0 ? 0.0 : 0.75));
+            opt("Błyski piorunów", "Niebo błyska w czasie burzy", top + 554, !o.getHideLightningFlashes().getValue(), () -> o.getHideLightningFlashes().setValue(!o.getHideLightningFlashes().getValue()));
+            opt("Rozmycie w menu", "Wyłącz, żeby menu nie zacinało", top + 582, o.getMenuBackgroundBlurriness().getValue() > 0, () -> o.getMenuBackgroundBlurriness().setValue(o.getMenuBackgroundBlurriness().getValue() > 0 ? 0 : 5));
+        } else if (tab == 12) {
+            header("Menu", top);
+            sw("Zaokrąglone rogi", top + 18, d.rounded, () -> d.rounded = !d.rounded); sw("Dźwięk kliknięcia", top + 38, d.sound, () -> d.sound = !d.sound);
+            sw("Animacja otwierania", top + 58, d.anim, () -> d.anim = !d.anim); sw("Przyciemniaj tło", top + 78, d.dim, () -> d.dim = !d.dim);
+            button("Animacja: " + new String[]{"z dołu", "z góry", "z lewej", "z prawej", "sprężyna"}[d.animType], x + 8, top + 98, 294, false, () -> { d.animType = (d.animType + 1) % 5; client.setScreen(new MenuScreen()); });
+            slider("Widoczność menu %", top + 118, d.menuAlpha, 40, 100, v -> d.menuAlpha = v);
+            header("Napisy na ekranie", top + 148);
+            sw("Cień napisów", top + 166, d.hudShadow, () -> d.hudShadow = !d.hudShadow); sw("Tło pod napisami", top + 186, d.hudBg, () -> d.hudBg = !d.hudBg);
+            sw("Napisy po prawej stronie", top + 206, d.hudRight, () -> d.hudRight = !d.hudRight); slider("Wielkość napisów %", top + 226, d.hudScale, 50, 200, v -> d.hudScale = v);
+            header("Godzina i dzień", top + 256);
+            sw("Pokaż godzinę", top + 274, d.clock, () -> d.clock = !d.clock); button("Ustaw miejsce godziny", x + 8, top + 294, 294, false, () -> { d.clock = true; client.setScreen(new HudEditScreen(0)); });
+            sw("Pokaż dzień w grze", top + 316, d.day, () -> d.day = !d.day); button("Ustaw miejsce dnia", x + 8, top + 336, 294, false, () -> { d.day = true; client.setScreen(new HudEditScreen(1)); });
+            header("Język / Language", top + 362);
+            button("Polski", x + 8, top + 380, 145, !d.english, () -> d.english = false); button("English", x + 157, top + 380, 145, d.english, () -> d.english = true);
+            sw("Kolorowe tła zakładek", top + 426, d.fancy, () -> d.fancy = !d.fancy);
+            sw("Menu główne FaronClient", top + 428, d.faronTitle, () -> { d.faronTitle = !d.faronTitle; FaronTitleScreen.vanilla = false; });
+            sw("Optymalizacja przy następnym starcie", top + 448, !d.optDone, () -> d.optDone = !d.optDone);
+            button("Domyślne ustawienia", x + 80, top + 404, 150, false, () -> { d.rounded = true; d.sound = true; d.anim = true; d.dim = false; d.menuAlpha = 100; d.hudShadow = true; d.hudBg = false; d.hudRight = false; d.hudScale = 100; });
+        } else if (tab == 18) {
+            header("Bindy", top);
+            c.drawCenteredTextWithShadow(textRenderer, Lang.t("Jeden klawisz wysyła komendę lub wiadomość"), x + 155, top + 40, 0xFFB0B0C0);
+            int by = top + 54;
+            for (int i = 0; i < d.macros.size(); i++) {
+                int n = i; var m = d.macros.get(i);
+                round(x + 8, by, 294, 48, 0xFF22222C); c.drawTextWithShadow(textRenderer, "Bind #" + (i + 1), x + 16, by + 7, 0xFFFFFFFF);
+                button("✕", x + 280, by + 4, 17, false, () -> { d.macros.remove(n); edit = capture = -1; });
+                field(x + 15, by + 25, 196, edit == i ? m.text + "_" : m.text.isEmpty() ? "Wpisz komendę, np. /spawn" : m.text, edit == i, () -> { edit = n; capture = -1; });
+                String key = capture == i ? "Naciśnij..." : m.key < 0 ? "Klawisz" : net.minecraft.client.util.InputUtil.Type.KEYSYM.createFromCode(m.key).getLocalizedText().getString();
+                field(x + 218, by + 25, 77
