@@ -1,6 +1,7 @@
 import json
 import os
 import shutil
+import threading
 import tkinter as tk
 import urllib.request
 from pathlib import Path
@@ -21,12 +22,13 @@ class FaronLauncher(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title(APP_TITLE)
-        self.geometry("520x300")
+        self.geometry("540x310")
         self.resizable(False, False)
         self.configure(bg="#07132B")
 
         self.mods_dir = default_mods_dir()
         self.status_var = tk.StringVar(value="Gotowy do pracy")
+        self.busy = False
 
         tk.Label(
             self,
@@ -44,7 +46,7 @@ class FaronLauncher(tk.Tk):
             bg="#07132B",
         ).pack()
 
-        tk.Button(
+        self.dl_btn = tk.Button(
             self,
             text="Pobierz najnowszy mod z GitHub Releases",
             font=("Segoe UI", 11, "bold"),
@@ -55,8 +57,9 @@ class FaronLauncher(tk.Tk):
             relief="flat",
             padx=18,
             pady=10,
-            command=self.download_latest_release,
-        ).pack(pady=(24, 10))
+            command=self.start_download,
+        )
+        self.dl_btn.pack(pady=(24, 10))
 
         tk.Button(
             self,
@@ -78,15 +81,33 @@ class FaronLauncher(tk.Tk):
             font=("Segoe UI", 10),
             fg="#E2E8F0",
             bg="#07132B",
+            wraplength=500,
         ).pack(side="bottom", pady=18)
 
     def open_mods_dir(self):
         self.mods_dir.mkdir(parents=True, exist_ok=True)
         os.startfile(self.mods_dir)
 
-    def download_latest_release(self):
+    def start_download(self):
+        if self.busy:
+            return
+        self.busy = True
+        self.dl_btn.configure(state="disabled")
         self.status_var.set("Sprawdzanie GitHub Releases...")
-        self.update_idletasks()
+        threading.Thread(target=self._download_worker, daemon=True).start()
+
+    def _set_status(self, text: str):
+        self.after(0, lambda: self.status_var.set(text))
+
+    def _finish_download(self, text: str):
+        def _apply():
+            self.status_var.set(text)
+            self.busy = False
+            self.dl_btn.configure(state="normal")
+
+        self.after(0, _apply)
+
+    def _download_worker(self):
         try:
             api_url = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
             req = urllib.request.Request(api_url, headers={"User-Agent": APP_TITLE})
@@ -96,20 +117,24 @@ class FaronLauncher(tk.Tk):
             assets = data.get("assets", [])
             jar_asset = next((a for a in assets if a.get("name", "").endswith(".jar")), None)
             if not jar_asset:
-                self.status_var.set("Brak pliku .jar w najnowszym Release.")
+                self._finish_download("Brak pliku .jar w najnowszym Release.")
                 return
 
             self.mods_dir.mkdir(parents=True, exist_ok=True)
             target = self.mods_dir / MOD_FILENAME
             tmp_target = self.mods_dir / (MOD_FILENAME + ".tmp")
 
-            with urllib.request.urlopen(jar_asset["browser_download_url"], timeout=30) as dl:
+            dl_req = urllib.request.Request(
+                jar_asset["browser_download_url"],
+                headers={"User-Agent": APP_TITLE},
+            )
+            with urllib.request.urlopen(dl_req, timeout=30) as dl:
                 tmp_target.write_bytes(dl.read())
 
             shutil.move(str(tmp_target), str(target))
-            self.status_var.set(f"Zaktualizowano: {data.get('tag_name', 'latest')}")
+            self._finish_download(f"Zaktualizowano: {data.get('tag_name', 'latest')}")
         except Exception as exc:
-            self.status_var.set(f"Błąd: {exc}")
+            self._finish_download(f"Błąd: {exc}")
 
 
 if __name__ == "__main__":
