@@ -1,51 +1,28 @@
 package pl.pvpmod;
 
-import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.text.Text;
 
-public class FaronTitleScreen {
+public class FaronTitleScreen extends Screen {
 
-    public static class Btn {
-        public int x;
-        public int y;
-        public int w;
-        public int h;
-        public String label;
-        public boolean hovered;
-        public boolean active = true;
+    public static boolean vanilla = false;
 
-        public Btn(int x, int y, int w, int h, String label) {
-            this.x = x;
-            this.y = y;
-            this.w = w;
-            this.h = h;
-            this.label = label;
-        }
+    public FaronTitleScreen() {
+        super(Text.literal("FaronBoost"));
+    }
 
-        public boolean isHovered(double mouseX, double mouseY) {
-            return active && mouseX >= x && mouseX <= x + w && mouseY >= y && mouseY <= y + h;
-        }
+    @Override
+    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        context.fill(0, 0, this.width, this.height, 0xFF07132B);
+        drawBadgeLogo(context, this.width / 2, this.height / 2 - 24, 48);
+        context.drawCenteredTextWithShadow(this.textRenderer, "FARON BOOST", this.width / 2, this.height / 2 + 12, 0xFFFFFFFF);
+        super.render(context, mouseX, mouseY, delta);
+    }
 
-        public boolean clicked(double mouseX, double mouseY, int button) {
-            return button == 0 && isHovered(mouseX, mouseY);
-        }
-
-        public void render(DrawContext context, TextRenderer textRenderer, int mouseX, int mouseY) {
-            hovered = isHovered(mouseX, mouseY);
-            int bg = !active ? 0xAA1E293B : (hovered ? 0xFF2563EB : 0xFF0F234A);
-            int border = hovered ? 0xFF7DD3FC : 0xFF1D4ED8;
-
-            context.fill(x, y, x + w, y + h, bg);
-            context.fill(x, y, x + w, y + 1, border);
-            context.fill(x, y + h - 1, x + w, y + h, border);
-            context.fill(x, y, x + 1, y + h, border);
-            context.fill(x + w - 1, y, x + w, y + h, border);
-
-            if (textRenderer != null && label != null) {
-                int color = active ? 0xFFFFFFFF : 0xFF94A3B8;
-                context.drawCenteredTextWithShadow(textRenderer, label, x + w / 2, y + (h - 8) / 2, color);
-            }
-        }
+    @Override
+    public boolean shouldPause() {
+        return false;
     }
 
     public static void drawBadgeLogo(DrawContext context, int cx, int cy, int size) {
