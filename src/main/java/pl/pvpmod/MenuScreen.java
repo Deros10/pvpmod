@@ -400,7 +400,7 @@ public class MenuScreen extends Screen {
         round(x - 1, y - 1, W + 2, H + 2, 0xFF000000 | a);
         int alpha = Math.max(180, d.menuAlpha * 255 / 100);
         round(x, y, W, H, alpha << 24 | (int) STYLES[d.style % STYLES.length][1]);
-        drawBoltLogo(x + 15, y + 13, 18, a);
+        FaronTitleScreen.drawBadgeLogo(c, x + 15, y + 13, 18);
         c.drawTextWithShadow(textRenderer, Lang.t("Faron"), x + 28, y + 9, 0xFFFFFFFF);
         c.drawTextWithShadow(textRenderer, Lang.t("Boost"), x + 28 + textRenderer.getWidth("Faron"), y + 9, a);
         round(x + W / 2 - 130, y + 5, 260, 16, 0xFF262630);
