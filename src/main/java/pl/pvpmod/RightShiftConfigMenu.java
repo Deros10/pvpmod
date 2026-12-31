@@ -89,7 +89,7 @@ public class RightShiftConfigMenu extends Screen {
         context.fill(x, y, x + 2, y + panelH, 0xFF1D4ED8);
         context.fill(x + panelW - 2, y, x + panelW, y + panelH, 0xFF1D4ED8);
 
-        FaronTitleScreen.drawBadgeLogo(context, x + 36, y + 36, 28);
+        context.fill(x + 24, y + 22, x + 52, y + 50, 0xFF2563EB);
         context.drawTextWithShadow(this.textRenderer, "FARON BOOST", x + 60, y + 24, 0xFFFFFFFF);
         context.drawTextWithShadow(this.textRenderer, "Menu konfiguracyjne (RightShift)", x + 60, y + 38, 0xFF93C5FD);
 
