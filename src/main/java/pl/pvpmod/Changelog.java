@@ -5,7 +5,7 @@ import java.util.List;
 // historia aktualizacji: pierwszy element to tytuł, reszta to zmiany
 public class Changelog {
     public static final List<String[]> entries = List.of(
-            new String[]{"NOWE", "Usunięto przycisk Zwykłe menu", "Nowy, bardziej dopracowany wygląd menu FaronClient"},
+            new String[]{"NOWE", "Menu główne w stylu szkła z paralaksą i nowymi przyciskami", "Usunięto przycisk Zwykłe menu"},
             new String[]{"NOWE", "Menu tylko pod prawym Shiftem", "Motion Blur wrócił, delikatniejszy"},
             new String[]{"Aktualizacja 14", "Menu FARON CLIENT pod prawym Shiftem", "ID moda: faronboost", "Motion Blur usunięty, psuł obraz"},
             new String[]{"Aktualizacja 13", "Menu główne FaronClient", "Włączanie i wyłączanie modów w Dodatkach"},
@@ -16,3 +16,4 @@ public class Changelog {
             new String[]{"Aktualizacja 8", "Nowa nazwa FaronBoost i logo"},
             new String[]{"Aktualizacja 7", "Układ ekranu: wszystko w jednym edytorze"});
 }
+```[cite: 1]
