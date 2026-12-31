@@ -2,32 +2,20 @@ package pl.pvpmod;
 
 import java.util.List;
 
-public final class Changelog {
+public class Changelog {
     public static final List<String[]> entries = List.of(
             new String[]{
-                    "v1.4 — Stabilizacja i UI",
-                    "Naprawiono kompilację i pełny plik MenuScreen.java",
-                    "Poprawiono obsługę zakładek, podpowiedzi oraz suwaków",
-                    "Ujednolicono wygląd kart, motywów i ustawień HUD"
+                    "v1.4 - Niebieskie Menu & Logo",
+                    "Nowe logo błyskawicy z niebieską poświatą i tytułem FARON BOOST",
+                    "Przycisk Konfiguracja w pełnym niebieskim kolorze bez przezroczystości",
+                    "Polskie nazwy Jednoosobowy i Multiplayer (zgodne z językiem gry)",
+                    "W lewym dolnym rogu widnieje FaronBoost, usunięto przełącznik języka z menu głównego",
+                    "Poprawki krycia tła i stabilności ekranu startowego"
             },
             new String[]{
-                    "v1.3 — Walka i optymalizacja",
-                    "Rozszerzono tryb walki (cząsteczki, animacje, czystość pola)",
-                    "Dodano podgląd shulkera, ustawienia Zoom oraz Motion Blur",
-                    "Poprawiono preset sprzętu i monitoring FPS / RAM"
-            },
-            new String[]{
-                    "v1.2 — Personalizacja",
-                    "Dodano własne kolory, czcionki oraz tła zakładek",
-                    "Ulepszono makra / bindy i konfigurację celownika",
-                    "Dodano obsługę języka polskiego i angielskiego"
-            },
-            new String[]{
-                    "v1.1 — Pierwsze wydanie",
-                    "Podstawowe menu FaronBoost dla Fabric",
-                    "Karty modów, HUD oraz szybkie przełączniki FPS"
+                    "v1.3 - Stabilizacja kompilacji",
+                    "Przywrócono MenuScreen w src/main/java/pl/pvpmod/",
+                    "Naprawiono błędy cannot find symbol w ekranach moda"
             }
     );
-
-    private Changelog() {}
 }
