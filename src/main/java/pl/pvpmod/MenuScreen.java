@@ -75,7 +75,6 @@ public class MenuScreen extends Screen {
         mods.add(new Mod("Czas efektów", 1, Items.POTION, () -> d.effects, () -> d.effects = !d.effects));
         mods.add(new Mod("Podgląd shulkera", 1, Items.SHULKER_BOX, () -> d.shulker, () -> d.shulker = !d.shulker));
         mods.add(new Mod("Mniej obrazów", 10, Items.PAINTING, () -> d.srvPaintings, () -> d.srvPaintings = !d.srvPaintings));
-        mods.add(new Mod("Motion Blur", 2, Items.FEATHER, () -> d.blur, () -> d.blur = !d.blur));
         mods.add(new Mod("Armor HUD", 1, Items.DIAMOND_CHESTPLATE, () -> d.armor, () -> d.armor = !d.armor));
         mods.add(new Mod("Hitboxy", 1, Items.ARMOR_STAND, () -> d.hitbox, () -> d.hitbox = !d.hitbox));
         mods.add(new Mod("Auto Sprint", 1, Items.DIAMOND_BOOTS, () -> d.autoSprint, () -> { d.autoSprint = !d.autoSprint; o.getSprintToggled().setValue(false); }));
@@ -418,7 +417,6 @@ public class MenuScreen extends Screen {
                 x + 6, y + 4, 0, 0, 18, 18, 18, 18);
         c.drawTextWithShadow(textRenderer, Lang.t("Faron"), x + 28, y + 9, 0xFFFFFFFF);
         c.drawTextWithShadow(textRenderer, Lang.t("Boost"), x + 28 + textRenderer.getWidth("Faron"), y + 9, a);
-        c.drawTextWithShadow(textRenderer, Lang.t("Konfiguracja"), x + 28 + textRenderer.getWidth("Faron") + textRenderer.getWidth("Boost") + 10, y + 9, 0xFF38BDF8);
         round(x + W / 2 - 130, y + 5, 260, 16, 0xFF262630);
         c.drawCenteredTextWithShadow(textRenderer, search.isEmpty() ? Lang.t("Szukaj...") : search + "_", x + W / 2, y + 9, search.isEmpty() ? 0xFF808090 : 0xFFFFFFFF);
         button(d.enabled ? "ON" : "OFF", x + W - 48, y + 5, 40, d.enabled, () -> d.enabled = !d.enabled);

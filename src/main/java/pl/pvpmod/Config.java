@@ -100,6 +100,7 @@ public class Config {
                 if (d.ex == null || d.ex.length < 7) { d.ex = new Data().ex; d.ey = new Data().ey; d.esize = new Data().esize; }
                 if (d.noBg == null || d.noBg.length < 7 || d.noShadow == null || d.noShadow.length < 7) { d.noBg = new boolean[7]; d.noShadow = new boolean[7]; }
                 if (!d.zoomReady) { d.zoom = true; d.zoomFrame = false; d.zoomReady = true; }
+                d.blur = false;
                 d.cpuChests = false; d.cpuParticles = false; d.cpuArrows = false;
                 if (d.macros == null) d.macros = new java.util.ArrayList<>();
                 if (d.fav == null) d.fav = new java.util.ArrayList<>();

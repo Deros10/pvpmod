@@ -25,8 +25,7 @@ public class Startup {
             d.optDone = true;
             Config.save();
         }
-        if (d.enabled && d.faronTitle && !FaronTitleScreen.vanilla && mc.currentScreen != null
-                && mc.currentScreen.getClass() == TitleScreen.class)
+        if (d.enabled && d.faronTitle && !FaronTitleScreen.vanilla && mc.currentScreen instanceof TitleScreen)
             mc.setScreen(new FaronTitleScreen());
     }
 }

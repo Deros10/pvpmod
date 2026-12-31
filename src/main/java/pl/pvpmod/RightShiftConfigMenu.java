@@ -2,76 +2,54 @@ package pl.pvpmod;
 
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.render.RenderLayer;
 import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
 
+// małe menu pod prawym Shiftem
 public class RightShiftConfigMenu extends Screen {
-    private final Screen parent;
-    private static final int BLUE_FILL = 0xFF0EA5E9;
-    private static final int BLUE_HOVER = 0xFF38BDF8;
-    private static final int BLUE_BORDER = 0xFF7DD3FC;
-    private static final Identifier ICON = Identifier.of("pvpmod", "icon.png");
+    private static final int BLUE = 0xFF1E90FF;
 
-    private int btnX, btnY, btnW, btnH;
+    public RightShiftConfigMenu() { super(Text.literal("FaronClient")); }
 
-    public RightShiftConfigMenu(Screen parent) {
-        super(Text.literal("Konfiguracja"));
-        this.parent = parent;
-    }
+    private int bx() { return width / 2 - 70; }
+    private int by() { return height / 2 + 14; }
 
-    @Override
-    protected void init() {
-        btnW = 220;
-        btnH = 44;
-        btnX = (width - btnW) / 2;
-        btnY = height / 2 + 12;
-    }
-
-    @Override
-    public void close() {
-        if (client != null) client.setScreen(parent);
-    }
-
-    @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0 && isOverButton(mouseX, mouseY)) {
-            if (client != null) client.setScreen(new MenuScreen());
-            return true;
-        }
-        return super.mouseClicked(mouseX, mouseY, button);
-    }
-
-    private boolean isOverButton(double mx, double my) {
-        return mx >= btnX && mx <= btnX + btnW && my >= btnY && my <= btnY + btnH;
+    private boolean over(double mx, double my) {
+        return mx >= bx() && mx < bx() + 140 && my >= by() && my < by() + 26;
     }
 
     @Override
     public void render(DrawContext c, int mx, int my, float delta) {
-        c.fill(0, 0, width, height, 0x88020611);
-
-        int logoSize = 48;
-        int logoX = (width - logoSize) / 2;
-        int logoY = height / 2 - 92;
-        c.drawTexture(RenderLayer::getGuiTextured, ICON, logoX, logoY, 0, 0, logoSize, logoSize, logoSize, logoSize);
-
+        int cx = width / 2, cy = height / 2;
+        // logo: błyskawica moda
+        c.drawTexture(net.minecraft.client.render.RenderLayer::getGuiTextured,
+                net.minecraft.util.Identifier.of("pvpmod", "icon.png"), cx - 22, cy - 62, 0, 0, 44, 44, 44, 44);
         var m = c.getMatrices();
         m.push();
-        m.translate(width / 2f, height / 2f - 28, 0);
-        m.scale(1.8f, 1.8f, 1f);
-        c.drawCenteredTextWithShadow(textRenderer, "FARONBOOST", 0, 0, 0xFFFFFFFF);
+        m.translate(cx, cy - 10, 0);
+        m.scale(1.8f, 1.8f, 1);
+        c.drawCenteredTextWithShadow(textRenderer, "FARON CLIENT", 0, 0, 0xFFFFFFFF);
         m.pop();
-
-        boolean hover = isOverButton(mx, my);
-        c.fill(btnX, btnY, btnX + btnW, btnY + btnH, hover ? BLUE_HOVER : BLUE_FILL);
-        c.drawBorder(btnX, btnY, btnW, btnH, BLUE_BORDER);
-        c.drawCenteredTextWithShadow(textRenderer, "Konfiguracja", width / 2, btnY + (btnH - 8) / 2, 0xFF041322);
-
-        super.render(c, mx, my, delta);
+        int color = over(mx, my) ? 0xFF55B4FF : BLUE;
+        c.fill(bx() + 3, by(), bx() + 137, by() + 26, color);
+        c.fill(bx(), by() + 3, bx() + 3, by() + 23, color);
+        c.fill(bx() + 137, by() + 3, bx() + 140, by() + 23, color);
+        c.fill(bx() + 1, by() + 1, bx() + 3, by() + 25, color);
+        c.fill(bx() + 137, by() + 1, bx() + 139, by() + 25, color);
+        c.drawCenteredTextWithShadow(textRenderer, Lang.t("Konfiguracja"), cx, by() + 9, 0xFFFFFFFF);
     }
 
     @Override
-    public boolean shouldPause() {
-        return false;
+    public boolean mouseClicked(double mx, double my, int button) {
+        if (button == 0 && over(mx, my)) client.setScreen(new MenuScreen());
+        return true;
     }
+
+    @Override
+    public boolean keyPressed(int key, int scanCode, int modifiers) {
+        if (key == 344) { close(); return true; }
+        return super.keyPressed(key, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean shouldPause() { return false; }
 }

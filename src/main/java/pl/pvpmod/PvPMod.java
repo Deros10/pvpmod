@@ -41,7 +41,10 @@ public class PvPMod implements ClientModInitializer {
 
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> ModToggle.apply());
 
+        KeyBinding quick = key("quick", GLFW.GLFW_KEY_RIGHT_SHIFT);
+
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            while (quick.wasPressed()) if (mc.currentScreen == null) mc.setScreen(new RightShiftConfigMenu());
             Startup.tick(mc);
             Zoom.tick(mc);
             while (menu.wasPressed()) mc.setScreen(new MenuScreen());
