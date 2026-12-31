@@ -10,6 +10,12 @@ import pl.pvpmod.Config;
 
 @Mixin(GameRenderer.class)
 public class TotemMixin {
+    // tylko obraz świata: GUI jest rysowane dopiero później
+    @Inject(method = "renderWorld", at = @At("TAIL"))
+    private void pvp$blur(net.minecraft.client.render.RenderTickCounter t, CallbackInfo ci) {
+        pl.pvpmod.MotionBlur.render();
+    }
+
     @Inject(method = "renderFloatingItem", at = @At("HEAD"), cancellable = true)
     private void pvp$before(DrawContext c, float delta, CallbackInfo ci) {
         var d = Config.data;

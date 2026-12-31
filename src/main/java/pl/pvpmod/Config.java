@@ -50,7 +50,7 @@ public class Config {
         public boolean overlay = false, ovFill = true, ovRainbow = false, totem = false, totemHide = false, totemNoParticles = false;
         public int ovColor = 2, ovAlpha = 30, tPop = 50, tX = 0, tY = 0, tHand = 70, tHandY = 0, crossScale = 100;
         public boolean blur = false, blurMove = false, crossOutline = true, crossDynamic = false, crossTarget = true, crossRainbow = false;
-        public int blurPower = 50, crossShape = 0, crossThick = 1, crossAlpha = 100;
+        public int blurPower = 35, crossShape = 0, crossThick = 1, crossAlpha = 100;
         public String grid = "0".repeat(121);
         public boolean armorSlots = true, armorHand = false, armorWarn = true, hideOff = false, cross = false, crossDot = true;
         public int hbColor = 0, hbTarget = 4, hbHurt = 6, hbRange = 48, armorScale = 100, armorDur = 1, vrx = 0, vrz = 0, bright = 2, crossSize = 4, crossGap = 2, crossColor = 0;
@@ -100,10 +100,10 @@ public class Config {
                 if (d.ex == null || d.ex.length < 7) { d.ex = new Data().ex; d.ey = new Data().ey; d.esize = new Data().esize; }
                 if (d.noBg == null || d.noBg.length < 7 || d.noShadow == null || d.noShadow.length < 7) { d.noBg = new boolean[7]; d.noShadow = new boolean[7]; }
                 if (!d.zoomReady) { d.zoom = true; d.zoomFrame = false; d.zoomReady = true; }
-                d.blur = false;
                 d.cpuChests = false; d.cpuParticles = false; d.cpuArrows = false;
                 if (d.macros == null) d.macros = new java.util.ArrayList<>();
                 if (d.fav == null) d.fav = new java.util.ArrayList<>();
+                d.blurPower = Math.min(d.blurPower, 60);
                 data = d;
             }
         } catch (Exception ignored) { }

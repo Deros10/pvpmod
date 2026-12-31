@@ -27,29 +27,25 @@ import java.util.List;
 public class PvPMod implements ClientModInitializer {
     private final List<BlockPos> webs = new ArrayList<>();
     private int ticks;
+    private boolean shiftHeld;
     static int infoHeight = 50;
 
     @Override
     public void onInitializeClient() {
         Config.load();
-        KeyBinding menu = key("menu", GLFW.GLFW_KEY_K);
-        KeyBinding web = key("web", GLFW.GLFW_KEY_UNKNOWN);
-        KeyBinding particles = key("particles", GLFW.GLFW_KEY_UNKNOWN);
 
 
-        Zoom.key = key("zoom", GLFW.GLFW_KEY_C);
 
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> ModToggle.apply());
 
-        KeyBinding quick = key("quick", GLFW.GLFW_KEY_RIGHT_SHIFT);
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-            while (quick.wasPressed()) if (mc.currentScreen == null) mc.setScreen(new RightShiftConfigMenu());
             Startup.tick(mc);
+            // menu moda otwiera tylko prawy Shift
+            boolean shift = InputUtil.isKeyPressed(mc.getWindow().getHandle(), GLFW.GLFW_KEY_RIGHT_SHIFT);
+            if (shift && !shiftHeld && mc.currentScreen == null) mc.setScreen(new RightShiftConfigMenu());
+            shiftHeld = shift;
             Zoom.tick(mc);
-            while (menu.wasPressed()) mc.setScreen(new MenuScreen());
-            while (web.wasPressed()) { Config.data.web = !Config.data.web; Config.save(); }
-            while (particles.wasPressed()) { Config.data.noParticles = !Config.data.noParticles; Config.save(); }
             if (++ticks % 10 == 0) scan(mc);
             Effects.tick(mc);
             Macros.tick(mc);

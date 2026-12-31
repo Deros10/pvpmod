@@ -55,7 +55,7 @@ public class FaronTitleScreen extends Screen {
         c.drawCenteredTextWithShadow(textRenderer, "FARONCLIENT", 0, 0, BLUE);
         m.pop();
         c.drawCenteredTextWithShadow(textRenderer, "Minecraft 1.21.4  |  Fabric  |  FaronBoost", width / 2, y + 36, 0xFF8090B0);
-        c.drawCenteredTextWithShadow(textRenderer, "K w grze: menu moda", width / 2, y + 180, 0xFF607090);
+        c.drawCenteredTextWithShadow(textRenderer, "Prawy Shift w grze: menu moda", width / 2, y + 180, 0xFF607090);
         for (var child : children()) ((net.minecraft.client.gui.widget.ClickableWidget) child).render(c, mx, my, delta);
     }
 

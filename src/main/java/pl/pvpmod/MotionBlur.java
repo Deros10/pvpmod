@@ -1,5 +1,6 @@
 package pl.pvpmod;
 
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgramKeys;
@@ -31,13 +32,15 @@ public class MotionBlur {
         pitch = mc.player.getPitch();
         main.beginWrite(false);
         if (ready && (!d.blurMove || moved)) {
-            float a = d.blurPower / 100f;
+            float a = Math.min(60, d.blurPower) / 100f;
             // rogi ekranu przeliczone na aktualną kamerę
             var inv = new org.joml.Matrix4f(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix()).invert();
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
             RenderSystem.disableDepthTest();
             RenderSystem.disableCull();
+            RenderSystem.depthMask(false);
+            RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
             RenderSystem.colorMask(true, true, true, false);
             RenderSystem.setShader(ShaderProgramKeys.POSITION_TEX_COLOR);
             RenderSystem.setShaderTexture(0, last.getColorAttachment());
@@ -49,12 +52,15 @@ public class MotionBlur {
             BufferRenderer.drawWithGlobalProgram(b.end());
             RenderSystem.colorMask(true, true, true, true);
             RenderSystem.enableCull();
+            RenderSystem.depthMask(true);
+            RenderSystem.setShaderTexture(0, 0);
             RenderSystem.enableDepthTest();
+            RenderSystem.defaultBlendFunc();
             RenderSystem.disableBlend();
         }
-        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, main.fbo);
-        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, last.fbo);
-        GL30.glBlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL30.GL_COLOR_BUFFER_BIT, GL30.GL_NEAREST);
+        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, main.fbo);
+        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, last.fbo);
+        GlStateManager._glBlitFrameBuffer(0, 0, w, h, 0, 0, w, h, GL30.GL_COLOR_BUFFER_BIT, GL30.GL_NEAREST);
         main.beginWrite(false);
         ready = true;
     }

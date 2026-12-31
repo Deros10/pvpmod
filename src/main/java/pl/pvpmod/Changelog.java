@@ -5,7 +5,8 @@ import java.util.List;
 // historia aktualizacji: pierwszy element to tytuł, reszta to zmiany
 public class Changelog {
     public static final List<String[]> entries = List.of(
-            new String[]{"NOWE", "Menu FARON CLIENT pod prawym Shiftem", "ID moda: faronboost", "Motion Blur usunięty, psuł obraz"},
+            new String[]{"NOWE", "Menu tylko pod prawym Shiftem", "Motion Blur wrócił, delikatniejszy"},
+            new String[]{"Aktualizacja 14", "Menu FARON CLIENT pod prawym Shiftem", "ID moda: faronboost", "Motion Blur usunięty, psuł obraz"},
             new String[]{"Aktualizacja 13", "Menu główne FaronClient", "Włączanie i wyłączanie modów w Dodatkach"},
             new String[]{"Aktualizacja 12", "Aktualizacje widać od razu", "Usunięty napis o trybie walki", "Usunięty panel Voice Chat"},
             new String[]{"Aktualizacja 11", "Motywy na jednym ekranie", "Płynniejsze czcionki i nowe ikony"},

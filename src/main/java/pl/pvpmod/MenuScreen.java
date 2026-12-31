@@ -75,6 +75,7 @@ public class MenuScreen extends Screen {
         mods.add(new Mod("Czas efektów", 1, Items.POTION, () -> d.effects, () -> d.effects = !d.effects));
         mods.add(new Mod("Podgląd shulkera", 1, Items.SHULKER_BOX, () -> d.shulker, () -> d.shulker = !d.shulker));
         mods.add(new Mod("Mniej obrazów", 10, Items.PAINTING, () -> d.srvPaintings, () -> d.srvPaintings = !d.srvPaintings));
+        mods.add(new Mod("Motion Blur", 2, Items.FEATHER, () -> d.blur, () -> d.blur = !d.blur));
         mods.add(new Mod("Armor HUD", 1, Items.DIAMOND_CHESTPLATE, () -> d.armor, () -> d.armor = !d.armor));
         mods.add(new Mod("Hitboxy", 1, Items.ARMOR_STAND, () -> d.hitbox, () -> d.hitbox = !d.hitbox));
         mods.add(new Mod("Auto Sprint", 1, Items.DIAMOND_BOOTS, () -> d.autoSprint, () -> { d.autoSprint = !d.autoSprint; o.getSprintToggled().setValue(false); }));
@@ -545,7 +546,7 @@ public class MenuScreen extends Screen {
                 button("Zmień położenie i rozmiar", x + 8, top + 136, 145, false, () -> { d.invHud = true; client.setScreen(new HudEditScreen(6)); });
                 button("Przywróć domyślne", x + 157, top + 136, 145, false, () -> { d.ex[6] = -1; d.ey[6] = -1; d.esize[6] = 100; d.noBg[6] = false; });
             } else if (page.equals("Zoom")) {
-                c.drawCenteredTextWithShadow(textRenderer, Lang.t("Przytrzymaj: ") + Zoom.key.getBoundKeyLocalizedText().getString(), x + 155, top + 20, 0xFF9090A0);
+                c.drawCenteredTextWithShadow(textRenderer, Lang.t("Przytrzymaj: ") + "C", x + 155, top + 20, 0xFF9090A0);
                 sw("Włącz Zoom", top + 34, d.zoom, () -> d.zoom = !d.zoom);
                 slider("Przybliżenie x", top + 58, d.zoomPower, 2, 10, v -> d.zoomPower = v);
                 sw("Płynne przybliżanie", top + 86, d.zoomSmooth, () -> d.zoomSmooth = !d.zoomSmooth);
@@ -563,10 +564,10 @@ public class MenuScreen extends Screen {
             } else if (page.equals("Motion Blur")) {
                 c.drawCenteredTextWithShadow(textRenderer, Lang.t("Smuga za obrazem przy ruchu"), x + 155, top + 22, 0xFF9090A0);
                 button(d.blur ? "WŁĄCZONE" : "WYŁĄCZONE", x + 80, top + 36, 150, d.blur, () -> d.blur = !d.blur);
-                slider("Siła %", top + 58, d.blurPower, 10, 85, v -> d.blurPower = v);
-                button("Delikatny", x + 8, top + 88, 95, d.blurPower == 30, () -> d.blurPower = 30);
-                button("Średni", x + 107, top + 88, 95, d.blurPower == 50, () -> d.blurPower = 50);
-                button("Mocny", x + 206, top + 88, 95, d.blurPower == 70, () -> d.blurPower = 70);
+                slider("Siła %", top + 58, d.blurPower, 10, 60, v -> d.blurPower = v);
+                button("Delikatny", x + 8, top + 88, 95, d.blurPower == 20, () -> d.blurPower = 20);
+                button("Średni", x + 107, top + 88, 95, d.blurPower == 35, () -> d.blurPower = 35);
+                button("Mocny", x + 206, top + 88, 95, d.blurPower == 50, () -> d.blurPower = 50);
                 button("Tylko przy obracaniu kamery", x + 60, top + 110, 190, d.blurMove, () -> d.blurMove = !d.blurMove);
             } else {
                 int t = top + 22;

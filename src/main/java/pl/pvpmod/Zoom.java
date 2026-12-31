@@ -1,17 +1,19 @@
 package pl.pvpmod;
 
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.option.KeyBinding;
 
 public class Zoom {
-    public static KeyBinding key;
+    private static boolean down() {
+        var mc = MinecraftClient.getInstance();
+        return mc.currentScreen == null && net.minecraft.client.util.InputUtil.isKeyPressed(mc.getWindow().getHandle(), 67);
+    }
     public static float level = 1, extra = 0;
     private static long last;
     private static boolean cinema, was, toggled, held;
 
     public static boolean active() {
-        return Config.data.enabled && Config.data.zoom && key != null
-                && (Config.data.zoomToggle ? toggled : key.isPressed());
+        return Config.data.enabled && Config.data.zoom
+                && (Config.data.zoomToggle ? toggled : down());
     }
 
     public static float apply(float fov) {
@@ -24,7 +26,7 @@ public class Zoom {
     }
 
     public static void tick(MinecraftClient mc) {
-        boolean press = key.isPressed() && mc.currentScreen == null;
+        boolean press = down();
         if (press && !held) toggled = !toggled;
         held = press;
         boolean now = active();
