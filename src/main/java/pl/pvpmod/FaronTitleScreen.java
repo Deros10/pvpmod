@@ -1,214 +1,163 @@
 package pl.pvpmod;
 
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
 import net.minecraft.client.gui.screen.option.OptionsScreen;
 import net.minecraft.client.gui.screen.world.SelectWorldScreen;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.sound.PositionedSoundInstance;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
-
+import net.minecraft.util.Identifier;
+import java.util.ArrayList;
 import java.util.List;
 
 public class FaronTitleScreen extends Screen {
-    public static boolean vanilla = false;
+    public static boolean vanilla;
+    private final List<Btn> buttons = new ArrayList<>();
+    private final long opened = System.currentTimeMillis();
 
-    private record NavButton(String pl, String en, int x, int y, int w, int h, boolean primary, Runnable action) {}
+    // przycisk z płynnym podświetleniem
+    static class Btn {
+        int x, y, w, h;
+        final String text;
+        final boolean main;
+        final Runnable click;
+        float glow;
 
-    private List<NavButton> buttons = List.of();
+        Btn(String text, int x, int y, int w, int h, boolean main, Runnable click) {
+            this.text = text; this.x = x; this.y = y; this.w = w; this.h = h; this.main = main; this.click = click;
+        }
 
-    public FaronTitleScreen() {
-        super(Text.literal("Konfiguracja"));
-    }
+        boolean over(double mx, double my) { return mx >= x && mx < x + w && my >= y && my < y + h; }
 
-    private boolean isEn() {
-        try {
-            return Config.data != null && Config.data.english;
-        } catch (Throwable ignored) {
-            return false;
+        void draw(DrawContext c, net.minecraft.client.font.TextRenderer font, int mx, int my) {
+            glow += ((over(mx, my) ? 1f : 0f) - glow) * 0.2f;
+            int g = (int) (glow * 3);
+            for (int i = 4; i > 0; i--)
+                round(c, x - i - g, y - i, w + (i + g) * 2, h + i * 2, ((int) (glow * 22) << 24) | 0x38BDF8);
+            round(c, x - g, y, w + g * 2, h, mix(main ? 0xFF38BDF8 : 0xFF1E4E8C, 0xFF7DD3FC, glow));
+            round(c, x - g + 1, y + 1, w + g * 2 - 2, h - 2, mix(main ? 0xFF1D5FD1 : 0xFF0B1A36, main ? 0xFF2F7BF0 : 0xFF163764, glow));
+            c.fill(x - g + 4, y + 2, x + w + g - 4, y + 3, 0x30FFFFFF);
+            c.drawCenteredTextWithShadow(font, text, x + w / 2, y + (h - 8) / 2, 0xFFFFFFFF);
         }
     }
 
-    private String label(String pl, String en) {
-        String text = isEn() ? en : pl;
-        try {
-            String mapped = Lang.t(text);
-            return (mapped == null || mapped.isBlank()) ? text : mapped;
-        } catch (Throwable ignored) {
-            return text;
+    public FaronTitleScreen() { super(Text.literal("FaronClient")); }
+
+    static int mix(int a, int b, float t) {
+        int out = 0;
+        for (int s = 0; s < 32; s += 8) {
+            int x = a >>> s & 255, y = b >>> s & 255;
+            out |= (int) (x + (y - x) * t) << s;
         }
+        return out;
+    }
+
+    static void round(DrawContext c, int x, int y, int w, int h, int color) {
+        c.fill(x + 3, y, x + w - 3, y + 1, color);
+        c.fill(x + 1, y + 1, x + w - 1, y + 3, color);
+        c.fill(x, y + 3, x + w, y + h - 3, color);
+        c.fill(x + 1, y + h - 3, x + w - 1, y + h - 1, color);
+        c.fill(x + 3, y + h - 1, x + w - 3, y + h, color);
+    }
+
+    // pełne (nieprzezroczyste) tło: zorza, gwiazdy i spadające gwiazdy
+    static void background(DrawContext c, int w, int h) {
+        double t = (System.currentTimeMillis() % 3_600_000L) / 1000.0;
+        c.fillGradient(0, 0, w, h, 0xFF050B22, 0xFF0A2350);
+        int[] colors = {0x2563EB, 0x06B6D4, 0x6366F1};
+        for (int band = 0; band < 3; band++) {
+            for (int x = 0; x < w; x += 3) {
+                int y = (int) (h * (0.24 + band * 0.17) + Math.sin(x * 0.012 + t * 0.6 + band * 2) * h * 0.08
+                        + Math.sin(x * 0.031 - t * 0.9 + band) * h * 0.035);
+                int tall = (int) (h * (0.15 + 0.05 * Math.sin(x * 0.02 + t + band)));
+                c.fillGradient(x, y - tall / 3, x + 3, y, colors[band], 0x55000000 | colors[band]);
+                c.fillGradient(x, y, x + 3, y + tall, 0x55000000 | colors[band], colors[band]);
+            }
+        }
+        for (int i = 0; i < 110; i++) {
+            int x = (int) ((i * 197L + 31) % Math.max(1, w)), y = (int) ((i * 113L + i * i * 7L) % Math.max(1, h));
+            int a = (int) (70 + 150 * Math.abs(Math.sin(t * (0.6 + i % 5 * 0.25) + i)));
+            int size = i % 17 == 0 ? 2 : 1;
+            c.fill(x, y, x + size, y + size, a << 24 | 0xCFE8FF);
+        }
+        for (int k = 0; k < 2; k++) {
+            double p = (t * 0.45 + k * 0.5) % 1.0;
+            int sx = (int) (w * (0.15 + k * 0.45) + p * w * 0.35), sy = (int) (h * 0.05 + p * h * 0.3);
+            for (int i = 0; i < 22; i++)
+                c.fill(sx - i * 2, sy - i, sx - i * 2 + 2, sy - i + 1, (int) ((22 - i) * 9 * (1 - p)) << 24 | 0xBAE6FD);
+        }
+    }
+
+    // logo z pulsującą poświatą i napis z falą kolorów
+    static void logo(DrawContext c, net.minecraft.client.font.TextRenderer font, int cx, int top, String name) {
+        double t = System.currentTimeMillis() % 100_000L / 1000.0;
+        int bob = (int) Math.round(Math.sin(t * 1.6) * 3);
+        for (int i = 9; i > 0; i--) {
+            int r = 22 + i * 3 + (int) (Math.sin(t * 2) * 2);
+            round(c, cx - r, top + 22 + bob - r, r * 2, r * 2, 0x0C38BDF8);
+        }
+        c.drawTexture(RenderLayer::getGuiTextured, Identifier.of("pvpmod", "icon.png"), cx - 22, top + bob, 0, 0, 44, 44, 44, 44);
+        var m = c.getMatrices();
+        m.push();
+        m.translate(cx, top + 54, 0);
+        m.scale(2.4f, 2.4f, 1);
+        int x = -font.getWidth(name) / 2;
+        for (int i = 0; i < name.length(); i++) {
+            String letter = name.substring(i, i + 1);
+            float wave = (float) (0.5 + 0.5 * Math.sin(t * 3 - i * 0.55));
+            c.drawTextWithShadow(font, letter, x, 0, mix(0xFFFFFFFF, 0xFF38BDF8, wave));
+            x += font.getWidth(letter);
+        }
+        m.pop();
     }
 
     @Override
     protected void init() {
-        vanilla = false;
-
-        int btnW = 148;
-        int btnH = 24;
-        int gapX = 10;
-        int gapY = 8;
-        int centerX = width / 2;
-        int row1Y = height / 2 + 10;
-        int row2Y = row1Y + btnH + gapY;
-        int cfgW = btnW * 2 + gapX;
-        int cfgH = 28;
-        int cfgY = row2Y + btnH + gapY + 2;
-
-        buttons = List.of(
-                new NavButton("Jednoosobowy", "Singleplayer", centerX - btnW - gapX / 2, row1Y, btnW, btnH, false,
-                        () -> client.setScreen(new SelectWorldScreen(this))),
-                new NavButton("Wieloosobowy", "Multiplayer", centerX + gapX / 2, row1Y, btnW, btnH, false,
-                        () -> client.setScreen(new MultiplayerScreen(this))),
-                new NavButton("Ustawienia", "Options", centerX - btnW - gapX / 2, row2Y, btnW, btnH, false,
-                        () -> client.setScreen(new OptionsScreen(this, client.options))),
-                new NavButton("Wyjście", "Quit Game", centerX + gapX / 2, row2Y, btnW, btnH, false,
-                        () -> client.scheduleStop()),
-                new NavButton("Konfiguracja", "Configuration", centerX - cfgW / 2, cfgY, cfgW, cfgH, true,
-                        () -> client.setScreen(new MenuScreen()))
-        );
-    }
-
-    private void drawPixelBolt(DrawContext context, int cx, int cy, int scale) {
-        // Ostra błyskawica w stylu z nagłówka FaronBoost (bez prostokątnych ramek)
-        int[][] rows = {
-                {0, 0, 0, 0, 1, 1, 0, 0},
-                {0, 0, 0, 1, 1, 1, 0, 0},
-                {0, 0, 1, 1, 1, 0, 0, 0},
-                {0, 1, 1, 1, 1, 1, 1, 0},
-                {1, 1, 1, 1, 1, 1, 0, 0},
-                {0, 0, 0, 1, 1, 0, 0, 0},
-                {0, 0, 1, 1, 1, 0, 0, 0},
-                {0, 1, 1, 1, 0, 0, 0, 0},
-                {0, 1, 1, 0, 0, 0, 0, 0},
-                {1, 1, 0, 0, 0, 0, 0, 0}
-        };
-
-        int h = rows.length;
-        int w = rows[0].length;
-        int ox = cx - (w * scale) / 2;
-        int oy = cy - (h * scale) / 2;
-
-        // Cień pod błyskawicą
-        for (int r = 0; r < h; r++) {
-            for (int c = 0; c < w; c++) {
-                if (rows[r][c] == 1) {
-                    context.fill(ox + c * scale + 2, oy + r * scale + 2, ox + (c + 1) * scale + 2, oy + (r + 1) * scale + 2, 0x88061433);
-                }
-            }
-        }
-
-        // Niebieski gradient błyskawicy
-        for (int r = 0; r < h; r++) {
-            int color = r < 3 ? 0xFF93C5FD : (r < 7 ? 0xFF3B82F6 : 0xFF1D4ED8);
-            for (int c = 0; c < w; c++) {
-                if (rows[r][c] == 1) {
-                    context.fill(ox + c * scale, oy + r * scale, ox + (c + 1) * scale, oy + (r + 1) * scale, color);
-                }
-            }
-        }
+        buttons.clear();
+        int cx = width / 2, cy = height / 2;
+        buttons.add(new Btn("Tryb jednoosobowy", cx - 126, cy - 8, 122, 24, false, () -> client.setScreen(new SelectWorldScreen(this))));
+        buttons.add(new Btn("Tryb wieloosobowy", cx + 4, cy - 8, 122, 24, false, () -> client.setScreen(new MultiplayerScreen(this))));
+        buttons.add(new Btn("Ustawienia", cx - 126, cy + 22, 122, 24, false, () -> client.setScreen(new OptionsScreen(this, client.options))));
+        buttons.add(new Btn("Wyjdź z gry", cx + 4, cy + 22, 122, 24, false, client::scheduleStop));
+        buttons.add(new Btn("Konfiguracja", cx - 126, cy + 54, 252, 30, true, () -> client.setScreen(new MenuScreen())));
+        buttons.add(new Btn("Zwykłe menu", width - 90, height - 24, 82, 18, false, () -> { vanilla = true; client.setScreen(new TitleScreen()); }));
     }
 
     @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        renderBackground(context, mouseX, mouseY, delta);
-
-        int centerX = width / 2;
-        int headerY = Math.max(36, height / 2 - 86);
-
-        // Poświata za logo
-        context.fillGradient(centerX - 140, headerY - 36, centerX + 140, headerY + 56, 0x551D4ED8, 0x0007132B);
-
-        // Twoje logo błyskawicy
-        drawPixelBolt(context, centerX, headerY - 22, 4);
-
-        // Duży napis "Konfiguracja" nad przyciskami
-        String bigTitle = label("Konfiguracja", "Configuration");
-        context.getMatrices().push();
-        context.getMatrices().translate(centerX, headerY + 14, 0);
-        context.getMatrices().scale(2.1f, 2.1f, 1f);
-        context.drawCenteredTextWithShadow(textRenderer, Text.literal(bigTitle), 0, 0, 0xFFFFFFFF);
-        context.getMatrices().pop();
-
-        // Akcentowa linia pod dużym napisem
-        context.fill(centerX - 88, headerY + 38, centerX + 88, headerY + 40, 0xFF60A5FA);
-
-        // Przyciski
-        for (NavButton btn : buttons) {
-            boolean hover = mouseX >= btn.x && mouseX < btn.x + btn.w && mouseY >= btn.y && mouseY < btn.y + btn.h;
-
-            if (btn.primary) {
-                context.fill(btn.x - 2, btn.y - 2, btn.x + btn.w + 2, btn.y + btn.h + 2, hover ? 0xFFDBEAFE : 0xFF93C5FD);
-                context.fillGradient(btn.x, btn.y, btn.x + btn.w, btn.y + btn.h,
-                        hover ? 0xFF3B82F6 : 0xFF2563EB,
-                        hover ? 0xFF1D4ED8 : 0xFF1E40AF);
-                context.drawCenteredTextWithShadow(textRenderer, label(btn.pl, btn.en),
-                        btn.x + btn.w / 2, btn.y + (btn.h - 8) / 2, 0xFFFFFFFF);
-            } else {
-                int border = hover ? 0xFF93C5FD : 0xFF2563EB;
-                int bg = hover ? 0xFF1E3A8A : 0xFF0E1B36;
-                context.fill(btn.x - 1, btn.y - 1, btn.x + btn.w + 1, btn.y + btn.h + 1, border);
-                context.fill(btn.x, btn.y, btn.x + btn.w, btn.y + btn.h, bg);
-                context.fill(btn.x, btn.y, btn.x + 4, btn.y + btn.h, hover ? 0xFFDBEAFE : 0xFF3B82F6);
-                context.drawCenteredTextWithShadow(textRenderer, label(btn.pl, btn.en),
-                        btn.x + btn.w / 2, btn.y + (btn.h - 8) / 2, 0xFFFFFFFF);
-            }
+    public void render(DrawContext c, int mx, int my, float delta) {
+        background(c, width, height);
+        int cx = width / 2, cy = height / 2;
+        logo(c, textRenderer, cx, cy - 106, "FARON CLIENT");
+        c.drawCenteredTextWithShadow(textRenderer, "Minecraft 1.21.4  •  Fabric", cx, cy - 26, 0xFF93C5FD);
+        // przyciski wjeżdżają od dołu przy otwarciu
+        float left = Math.max(0, 1 - (System.currentTimeMillis() - opened) / 450f);
+        for (int i = 0; i < buttons.size(); i++) {
+            Btn b = buttons.get(i);
+            var m = c.getMatrices();
+            m.push();
+            m.translate(0, left * left * (30 + i * 12), 0);
+            b.draw(c, textRenderer, mx, my);
+            m.pop();
         }
+        c.drawTextWithShadow(textRenderer, "Prawy Shift w grze: menu moda", 8, height - 14, 0xFF64A8E8);
     }
 
     @Override
-    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
-        // Pełne, kryjące niebieskie tło z animacją fal i cząstek
-        context.fillGradient(0, 0, width, height, 0xFF0A2458, 0xFF06132E);
-
-        long t = System.currentTimeMillis();
-        int bandCount = 6;
-        int bandH = Math.max(24, height / bandCount);
-        for (int i = 0; i < bandCount; i++) {
-            int shift = (int) (Math.sin(t / 900.0 + i * 1.1) * 18);
-            int by = i * bandH + shift;
-            context.fill(0, by, width, by + 2, 0x263B82F6);
-        }
-
-        for (int i = 0; i < 28; i++) {
-            int px = (int) ((i * 97 + t / (22 + (i % 5) * 6)) % Math.max(1, width));
-            int py = (int) ((i * 53 + Math.sin(t / 700.0 + i) * 14 + height) % Math.max(1, height));
-            int size = (i % 3 == 0) ? 3 : 2;
-            context.fill(px, py, px + size, py + size, (i % 4 == 0) ? 0x6693C5FD : 0x443B82F6);
-        }
-    }
-
-    @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0) {
-            for (NavButton btn : buttons) {
-                if (mouseX >= btn.x && mouseX < btn.x + btn.w && mouseY >= btn.y && mouseY < btn.y + btn.h) {
-                    MinecraftClient mc = MinecraftClient.getInstance();
-                    if (mc != null && client == null) {
-                        client = mc;
-                    }
-                    btn.action.run();
-                    return true;
-                }
-            }
-        }
-        return super.mouseClicked(mouseX, mouseY, button);
-    }
-
-    @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (keyCode == 256) {
-            MinecraftClient mc = MinecraftClient.getInstance();
-            if (mc != null) {
-                mc.setScreen(new TitleScreen());
-            }
+    public boolean mouseClicked(double mx, double my, int button) {
+        if (button != 0) return false;
+        for (Btn b : buttons) {
+            if (!b.over(mx, my)) continue;
+            client.getSoundManager().play(PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+            b.click.run();
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return false;
     }
 
     @Override
-    public boolean shouldPause() {
-        return false;
-    }
+    public boolean shouldCloseOnEsc() { return false; }
 }
