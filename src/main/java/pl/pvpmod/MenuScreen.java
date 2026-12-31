@@ -782,7 +782,7 @@ public class MenuScreen extends Screen {
             button("Wyłącz", x + 232, top, 70, false, () -> allBoosts(false));
             button("Otwórz folder mods (włączanie i wyłączanie)", x + 8, top + 40, 294, false, () -> net.minecraft.util.Util.getOperatingSystem()
                     .open(net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("mods").toUri()));
-            c.drawCenteredTextWithShadow(textRenderer, Lang.t("Sam .jar nie instaluje tych modów — pobierz je osobno lub użyj paczki"), x + 155, top + 60, 0xFFFFCC66);
+            c.drawCenteredTextWithShadow(textRenderer, Lang.t("Dodatki wymagają osobnych plików .jar w folderze mods"), x + 155, top + 60, 0xFFFFCC66);
             String[][] extra = {
                     {"VMP", "Lepiej przy wielu graczach", "vmp", "vmp-fabric"},
                     {"FastQuit", "Szybsze wychodzenie ze świata", "fastquit", "fastquit"},
