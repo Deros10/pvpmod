@@ -15,3 +15,4 @@ public class Changelog {
             new String[]{"Aktualizacja 9", "Inventory HUD i animacje menu"},
             new String[]{"Aktualizacja 8", "Nowa nazwa FaronBoost i logo"},
             new String[]{"Aktualizacja 7", "Układ ekranu: wszystko w jednym edytorze"});
+}
