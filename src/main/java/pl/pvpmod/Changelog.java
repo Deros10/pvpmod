@@ -5,6 +5,7 @@ import java.util.List;
 // historia aktualizacji: pierwszy element to tytuł, reszta to zmiany
 public class Changelog {
     public static final List<String[]> entries = List.of(
+            new String[]{"NOWE", "Animowany ekran powitalny FaronBoost po Mojang", "Nazwa artefaktu w Actions zmieniona na FaronBoost"},
             new String[]{"NOWE", "Menu główne w stylu szkła z paralaksą i nowymi przyciskami", "Usunięto przycisk Zwykłe menu"},
             new String[]{"NOWE", "Menu tylko pod prawym Shiftem", "Motion Blur wrócił, delikatniejszy"},
             new String[]{"Aktualizacja 14", "Menu FARON CLIENT pod prawym Shiftem", "ID moda: faronboost", "Motion Blur usunięty, psuł obraz"},
