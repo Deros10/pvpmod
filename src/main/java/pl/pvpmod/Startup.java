@@ -5,6 +5,8 @@ import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.client.option.CloudRenderMode;
 
 public class Startup {
+    private static boolean welcomeShown;
+
     public static void tick(MinecraftClient mc) {
         var d = Config.data;
         if (mc.getOverlay() != null) return;
@@ -25,7 +27,13 @@ public class Startup {
             d.optDone = true;
             Config.save();
         }
-        if (d.enabled && d.faronTitle && !FaronTitleScreen.vanilla && mc.currentScreen instanceof TitleScreen)
-            mc.setScreen(new FaronTitleScreen());
+        if (d.enabled && d.faronTitle && !FaronTitleScreen.vanilla && mc.currentScreen instanceof TitleScreen) {
+            if (!welcomeShown) {
+                welcomeShown = true;
+                mc.setScreen(new WelcomeScreen());
+            } else {
+                mc.setScreen(new FaronTitleScreen());
+            }
+        }
     }
 }
