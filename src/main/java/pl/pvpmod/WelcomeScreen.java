@@ -7,7 +7,9 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
 public class WelcomeScreen extends Screen {
-    private final long started = System.currentTimeMillis();
+    private static final float DURATION_MS = 6500f;
+    private long activeTimeMs;
+    private long lastFrameMs = System.currentTimeMillis();
     private boolean openedMain;
 
     public WelcomeScreen() {
@@ -16,63 +18,84 @@ public class WelcomeScreen extends Screen {
 
     @Override
     public void render(DrawContext c, int mx, int my, float delta) {
-        long elapsed = System.currentTimeMillis() - started;
-        float progress = Math.min(1f, elapsed / 2600f);
-        float pop = Math.min(1f, elapsed / 550f);
+        long now = System.currentTimeMillis();
+        long dt = Math.min(200L, Math.max(0L, now - lastFrameMs));
+        lastFrameMs = now;
+
+        // Liczymy czas tylko gdy okno jest aktywne (Alt+Tab nie psuje animacji)
+        if (client == null || client.isWindowFocused()) {
+            activeTimeMs += dt;
+        }
+
+        float progress = Math.min(1f, activeTimeMs / DURATION_MS);
+        float pop = Math.min(1f, activeTimeMs / 900f);
         float ease = 1f - (1f - pop) * (1f - pop) * (1f - pop);
 
         int accent = Config.accent();
         int rgb = accent & 0xFFFFFF;
 
-        // Tło z poświatą
-        c.fillGradient(0, 0, width, height, 0xFF060A16, 0xFF020308);
-        int glowAlpha = (int) (20 + ease * 24);
-        c.fillGradient(width / 2 - 240, height / 2 - 140, width / 2 + 240, height / 2 + 140,
+        // Tło + poświata
+        c.fillGradient(0, 0, width, height, 0xFF060B19, 0xFF020309);
+        int glowAlpha = (int) (22 + ease * 22);
+        c.fillGradient(width / 2 - 260, height / 2 - 150, width / 2 + 260, height / 2 + 150,
                 (glowAlpha << 24) | rgb, 0x00000000);
 
-        // Animowane linie / cząsteczki
-        long t = elapsed / 35;
-        for (int i = 0; i < 65; i++) {
-            int px = (i * 131 + (int) (t * (1 + i % 3))) % Math.max(1, width);
-            int py = (i * 67 + (int) (Math.sin(t / 20.0 + i) * 12)) % Math.max(1, height);
-            c.fill(px, py, px + 2, py + 2, (0x55 << 24) | rgb);
+        // Delikatna siatka + cząsteczki
+        for (int gx = 0; gx < width; gx += 36) c.fill(gx, 0, gx + 1, height, 0x09FFFFFF);
+        for (int gy = 0; gy < height; gy += 36) c.fill(0, gy, width, gy + 1, 0x09FFFFFF);
+
+        long t = activeTimeMs / 40;
+        for (int i = 0; i < 70; i++) {
+            int px = (i * 137 + (int) (t * (1 + i % 3))) % Math.max(1, width);
+            int py = (i * 71 + (int) (Math.sin(t / 24.0 + i) * 10)) % Math.max(1, height);
+            c.fill(px, py, px + 2, py + 2, (0x50 << 24) | rgb);
         }
 
-        int cy = height / 2 - (int) ((1f - ease) * 28);
+        int cy = height / 2 - (int) ((1f - ease) * 24);
 
-        // Ikona + tytuł
-        int iconSize = 42;
+        // Karta powitalna
+        int cw = Math.min(360, width - 24);
+        int ch = 196;
+        int cx = width / 2 - cw / 2;
+        int cyCard = cy - 92;
+        c.fillGradient(cx, cyCard, cx + cw, cyCard + ch, 0xDC0B1226, 0xEC070B17);
+        c.drawBorder(cx, cyCard, cw, ch, (0x88 << 24) | rgb);
+        c.fillGradient(cx + 1, cyCard + 1, cx + cw - 1, cyCard + 4, accent, (0x20 << 24) | rgb);
+
+        // Logo i nazwa
+        int iconSize = 36;
         c.drawTexture(RenderLayer::getGuiTextured, Identifier.of("pvpmod", "icon.png"),
-                width / 2 - iconSize / 2, cy - 76, 0, 0, iconSize, iconSize, iconSize, iconSize);
+                width / 2 - iconSize / 2, cyCard + 12, 0, 0, iconSize, iconSize, iconSize, iconSize);
 
         var m = c.getMatrices();
         m.push();
-        m.translate(width / 2f, cy - 22, 0);
-        float scale = 2.0f + ease * 0.55f;
+        m.translate(width / 2f, cyCard + 53, 0);
+        float scale = 1.95f + ease * 0.35f;
         m.scale(scale, scale, 1f);
         c.drawCenteredTextWithShadow(textRenderer, "FaronBoost", 0, 0, accent);
         m.pop();
 
         c.drawCenteredTextWithShadow(textRenderer,
-                "Witaj w modzie FaronBoost", width / 2, cy + 12, 0xFFFFFFFF);
+                "Witaj w modzie FaronBoost", width / 2, cyCard + 79, 0xFFFFFFFF);
         c.drawCenteredTextWithShadow(textRenderer,
-                "Przygotujemy pełną optymalizację pod twój sprzęt: RAM, CPU i FPS!", width / 2, cy + 28, 0xFFB8C8E8);
+                "Przygotujemy pełną optymalizację pod twój sprzęt!", width / 2, cyCard + 93, 0xFFC7D8F5);
         c.drawCenteredTextWithShadow(textRenderer,
-                "Pełna optymalizacja pod RAM, CPU i wiele więcej — gotowy na PvP.", width / 2, cy + 44, 0xFF7D95C0);
+                "RAM  •  CPU  •  FPS  •  HUD  •  PvP w jednym miejscu", width / 2, cyCard + 107, 0xFF8AA2CE);
 
         // Pasek postępu
-        int bw = Math.min(280, width - 40);
+        int bw = cw - 36;
         int bx = width / 2 - bw / 2;
-        int by = cy + 68;
-        c.fill(bx, by, bx + bw, by + 8, 0xFF141B2D);
-        c.drawBorder(bx, by, bw, 8, (0x80 << 24) | rgb);
+        int by = cyCard + 128;
+        c.fill(bx, by, bx + bw, by + 9, 0xFF12192B);
+        c.drawBorder(bx, by, bw, 9, (0x80 << 24) | rgb);
         int fillW = (int) ((bw - 2) * progress);
-        if (fillW > 0) c.fill(bx + 1, by + 1, bx + 1 + fillW, by + 7, accent);
+        if (fillW > 0) c.fill(bx + 1, by + 1, bx + 1 + fillW, by + 8, accent);
 
-        String stage = progress < 0.35f ? "Sprawdzanie RAM i wątków CPU..."
-                : progress < 0.75f ? "Strojenie HUD, cząsteczek i renderowania..."
-                : "Gotowe! Uruchamianie menu FaronBoost...";
-        c.drawCenteredTextWithShadow(textRenderer, stage, width / 2, by + 16, 0xFF9FB2D6);
+        String stage = progress < 0.33f ? "Analiza pamięci RAM i wątków CPU..."
+                : progress < 0.72f ? "Strojenie renderowania, cząsteczek i HUD..."
+                : "Wszystko gotowe — za chwilę otworzy się menu.";
+        c.drawCenteredTextWithShadow(textRenderer, stage, width / 2, by + 16, 0xFF9FB4DC);
+        c.drawCenteredTextWithShadow(textRenderer, "Kliknij lub naciśnij dowolny klawisz, aby pominąć", width / 2, cyCard + ch - 16, 0xFF6B7F9F);
 
         if (progress >= 1f && !openedMain && client != null) {
             openedMain = true;
