@@ -19,13 +19,13 @@ public class FaronTitleScreen extends Screen {
 
     @Override
     protected void init() {
-        int btnW = 248;
+        int btnW = 252;
         int x = width / 2 - btnW / 2;
-        int y = height / 2 - 12;
-        addBtn(x, y, btnW, 27, "Tryb wieloosobowy", true, () -> client.setScreen(new MultiplayerScreen(this)));
-        addBtn(x, y + 33, btnW, 27, "Gra jednoosobowa", false, () -> client.setScreen(new SelectWorldScreen(this)));
-        addBtn(x, y + 66, btnW, 26, "Ustawienia MC", false, () -> client.setScreen(new OptionsScreen(this, client.options)));
-        addBtn(x, y + 98, btnW, 23, "Wyjdź z gry", false, client::scheduleStop);
+        int y = height / 2 - 8;
+        addBtn(x, y, btnW, 28, "Tryb wieloosobowy", true, () -> client.setScreen(new MultiplayerScreen(this)));
+        addBtn(x, y + 34, btnW, 28, "Gra jednoosobowa", false, () -> client.setScreen(new SelectWorldScreen(this)));
+        addBtn(x, y + 68, btnW, 26, "Ustawienia MC", false, () -> client.setScreen(new OptionsScreen(this, client.options)));
+        addBtn(x, y + 100, btnW, 23, "Wyjdź z gry", false, client::scheduleStop);
     }
 
     private void addBtn(int x, int y, int w, int h, String label, boolean primary, Runnable action) {
@@ -50,8 +50,8 @@ public class FaronTitleScreen extends Screen {
         float pulse = 0.5f + 0.5f * (float) Math.sin(ms / 650.0);
         for (int wv = 0; wv < 3; wv++) {
             int wy = height / 4 + wv * height / 5 + (int) (Math.sin(ms / (1200.0 + wv * 350.0) + wv) * 28) + pyShift / 2;
-            c.fillGradient(0, wy, width, wy + 44, 0x00000000, ((16 + wv * 5) << 24) | rgb);
-            c.fillGradient(0, wy + 44, width, wy + 88, ((16 + wv * 5) << 24) | rgb, 0x00000000);
+            c.fillGradient(0, wy, width, wy + 44, 0x00000000, ((18 + wv * 5) << 24) | rgb);
+            c.fillGradient(0, wy + 44, width, wy + 88, ((18 + wv * 5) << 24) | rgb, 0x00000000);
         }
 
         // 2. Siatka i cząsteczki
@@ -59,15 +59,19 @@ public class FaronTitleScreen extends Screen {
         for (int gy = 25 + (pyShift % 36 + 36) % 36; gy < height; gy += 36) c.fill(0, gy, width, gy + 1, 0x0BFFFFFF);
 
         long t = ms / 36;
-        for (int i = 0; i < 110; i++) {
+        for (int i = 0; i < 115; i++) {
             int sx = (i * 157 + pxShift * (1 + i % 3)) % Math.max(1, width);
             if (sx < 0) sx += width;
             int sy = (int) ((i * 89 + t / (1 + i % 3) + pyShift) % Math.max(1, height));
             if (sy < 26) sy += height - 26;
-            int alpha = (i % 5 == 0) ? 0xD8 : 0x58;
+            int alpha = (i % 5 == 0) ? 0xDC : 0x5C;
             int sz = (i % 9 == 0) ? 2 : 1;
             c.fill(sx, sy, sx + sz, sy + sz, (alpha << 24) | rgb);
         }
+
+        // Delikatna winieta na krawędziach ekranu
+        c.fillGradient(0, 25, width, 68, 0x90000000, 0x00000000);
+        c.fillGradient(0, height - 48, width, height, 0x00000000, 0xB0000000);
 
         // 3. Górny pasek stanu
         c.fill(0, 0, width, 24, 0xEC060A15);
@@ -81,44 +85,45 @@ public class FaronTitleScreen extends Screen {
         c.drawTextWithShadow(textRenderer, "Fabric  •  Boost", width - textRenderer.getWidth("Fabric  •  Boost") - 10, 8, 0xFF849BC4);
 
         // 4. Karta główna z podwójną ramką i poświatą
-        int cw = 290, ch = 286;
+        int cw = 294, ch = 292;
         int cx = width / 2 - cw / 2 + pxShift / 4;
         int cy = height / 2 - ch / 2 + 8 + pyShift / 4;
 
-        c.fillGradient(cx - 42, cy - 26, cx + cw + 42, cy + ch + 26, ((int) (18 + pulse * 14) << 24) | rgb, 0x00000000);
+        c.fillGradient(cx - 48, cy - 30, cx + cw + 48, cy + ch + 30, ((int) (20 + pulse * 14) << 24) | rgb, 0x00000000);
         for (int i = 7; i >= 1; i--) c.fill(cx - i, cy - i + 3, cx + cw + i, cy + ch + i + 3, ((9 * (8 - i)) << 24));
-        c.fillGradient(cx, cy, cx + cw, cy + ch, 0xE60B1228, 0xF2060A16);
-        c.drawBorder(cx, cy, cw, ch, ((int) (0x90 + pulse * 0x40) << 24) | rgb);
-        c.drawBorder(cx + 3, cy + 3, cw - 6, ch - 6, 0x26FFFFFF);
-        c.fillGradient(cx + 1, cy + 1, cx + cw - 1, cy + 4, accent, (0x20 << 24) | rgb);
+        c.fillGradient(cx, cy, cx + cw, cy + ch, 0xE80B1228, 0xF4060A16);
+        c.drawBorder(cx, cy, cw, ch, ((int) (0x98 + pulse * 0x38) << 24) | rgb);
+        c.drawBorder(cx + 3, cy + 3, cw - 6, ch - 6, 0x2CFFFFFF);
+        c.fillGradient(cx + 1, cy + 1, cx + cw - 1, cy + 4, accent, (0x24 << 24) | rgb);
 
-        int logoSize = 34;
+        int logoSize = 36;
         int lx = cx + cw / 2 - logoSize / 2;
         int ly = cy + 13;
-        c.fill(lx - 2, ly - 2, lx + logoSize + 2, ly + logoSize + 2, ((int) (30 + pulse * 24) << 24) | rgb);
+        c.fill(lx - 3, ly - 3, lx + logoSize + 3, ly + logoSize + 3, ((int) (32 + pulse * 24) << 24) | rgb);
+        c.drawBorder(lx - 1, ly - 1, logoSize + 2, logoSize + 2, (0x70 << 24) | rgb);
         c.drawTexture(RenderLayer::getGuiTextured, Identifier.of("pvpmod", "icon.png"),
                 lx, ly, 0, 0, logoSize, logoSize, logoSize, logoSize);
 
         var m = c.getMatrices();
         m.push();
-        m.translate(cx + cw / 2f, cy + 54, 0);
-        m.scale(2.25f, 2.25f, 1f);
+        m.translate(cx + cw / 2f, cy + 56, 0);
+        m.scale(2.3f, 2.3f, 1f);
         c.drawCenteredTextWithShadow(textRenderer, "FaronBoost", 0, 0, 0xFFFFFFFF);
         m.pop();
 
-        c.drawCenteredTextWithShadow(textRenderer, "Minecraft 1.21.4  •  RAM • CPU • PvP", cx + cw / 2, cy + 80, 0xFFA7BBE0);
+        c.drawCenteredTextWithShadow(textRenderer, "Minecraft 1.21.4  •  RAM • CPU • PvP", cx + cw / 2, cy + 83, 0xFFADC0E4);
 
         var rt = Runtime.getRuntime();
         long ramGb = Math.max(1, Math.round((rt.maxMemory() >> 20) / 1024.0));
         int cores = rt.availableProcessors();
-        c.drawCenteredTextWithShadow(textRenderer, "CPU: " + cores + " wątków   •   RAM: ~" + ramGb + " GB", cx + cw / 2, cy + 94, accent);
+        c.drawCenteredTextWithShadow(textRenderer, "CPU: " + cores + " wątków   •   RAM: ~" + ramGb + " GB", cx + cw / 2, cy + 97, accent);
 
-        c.fillGradient(cx + 26, cy + 108, cx + cw / 2, cy + 109, 0x00000000, (0x99 << 24) | rgb);
-        c.fillGradient(cx + cw / 2, cy + 108, cx + cw - 26, cy + 109, (0x99 << 24) | rgb, 0x00000000);
+        c.fillGradient(cx + 24, cy + 111, cx + cw / 2, cy + 112, 0x00000000, (0xA8 << 24) | rgb);
+        c.fillGradient(cx + cw / 2, cy + 111, cx + cw - 24, cy + 112, (0xA8 << 24) | rgb, 0x00000000);
 
         // Stopka
         c.drawTextWithShadow(textRenderer, "Prawy Shift", cx + cw / 2 - textRenderer.getWidth("Prawy Shift") - 26, cy + ch - 18, accent);
-        c.drawTextWithShadow(textRenderer, "w grze: menu moda", cx + cw / 2 - 22, cy + ch - 18, 0xFF92A7CC);
+        c.drawTextWithShadow(textRenderer, "w grze: menu moda", cx + cw / 2 - 22, cy + ch - 18, 0xFF98ADD2);
 
         for (var child : children()) {
             ((net.minecraft.client.gui.widget.ClickableWidget) child).render(c, mx, my, delta);
@@ -155,12 +160,12 @@ public class FaronTitleScreen extends Screen {
             var tr = net.minecraft.client.MinecraftClient.getInstance().textRenderer;
 
             int x = getX(), y = getY(), w = getWidth(), h = getHeight();
-            int baseBg = primary ? 0xDC17284E : 0xC610192E;
-            int hoverBg = 0xF4223769;
+            int baseBg = primary ? 0xE2182A52 : 0xCC111A30;
+            int hoverBg = 0xF8253C72;
             int bg = hoverAnim > 0.45f ? hoverBg : baseBg;
 
-            c.fillGradient(x, y, x + w, y + h, bg, 0xEA080D1B);
-            int borderAlpha = (int) (0x66 + hoverAnim * 0x99);
+            c.fillGradient(x, y, x + w, y + h, bg, 0xEE080D1B);
+            int borderAlpha = (int) (0x6A + hoverAnim * 0x95);
             c.drawBorder(x, y, w, h, (borderAlpha << 24) | rgb);
 
             if (hoverAnim > 0.05f || primary) {
@@ -169,7 +174,7 @@ public class FaronTitleScreen extends Screen {
             }
 
             String text = (isHovered() ? "▸  " : "") + Lang.t(label);
-            int textColor = isHovered() ? 0xFFFFFFFF : (primary ? 0xFFF0F6FF : 0xFFD9E4F7);
+            int textColor = isHovered() ? 0xFFFFFFFF : (primary ? 0xFFF2F8FF : 0xFFDCE6F9);
             c.drawCenteredTextWithShadow(tr, text, x + w / 2, y + (h - 8) / 2 + 1, textColor);
         }
 
