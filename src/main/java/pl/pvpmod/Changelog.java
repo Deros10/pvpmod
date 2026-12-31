@@ -16,13 +16,3 @@ public class Changelog {
             new String[]{"Aktualizacja 8", "Nowa nazwa FaronBoost i logo"},
             new String[]{"Aktualizacja 7", "Układ ekranu: wszystko w jednym edytorze"});
 }
-```[cite: 1]
-
----
-
-### Jak to wrzucić na GitHuba
-1. Wejdź na `[https://github.com/Deros10/pvpmod/upload/main](https://github.com/Deros10/pvpmod/upload/main)` (albo edytuj bezpośrednio w przeglądarce oba pliki).
-2. Podmień `src/main/java/pl/pvpmod/FaronTitleScreen.java` i `src/main/java/pl/pvpmod/Changelog.java`.
-3. Poczekaj na zielony build w zakładce **Actions** i pobierz nowy `.jar`.
-
-Chcesz jeszcze dodać np. przycisk **„Konfiguracja moda”** bezpośrednio w tym menu głównym albo zostawiamy menu moda wyłącznie pod prawym Shiftem?
