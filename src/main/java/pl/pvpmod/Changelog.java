@@ -5,6 +5,7 @@ import java.util.List;
 // historia aktualizacji: pierwszy element to tytuł, reszta to zmiany
 public class Changelog {
     public static final List<String[]> entries = List.of(
+            new String[]{"NOWE", "Menu pod prawym Shiftem: bez tła i ramki, samo logo i Konfiguracja"},
             new String[]{"NOWE", "Menu pod prawym Shiftem: tylko logo i Konfiguracja", "Bardziej dopracowane menu główne FaronBoost z zorzowym tłem"},
             new String[]{"NOWE", "Nowe menu pod prawym Shiftem z podglądem CPU, RAM i GPU", "Auto-optymalizacja przy starcie uwzględnia też kartę graficzną"},
             new String[]{"NOWE", "Wolniejsza animacja powitania z pauzą przy Alt+Tab", "Szybsze wejście menu głównego i podgląd CPU/RAM"},
