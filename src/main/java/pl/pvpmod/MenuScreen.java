@@ -183,9 +183,8 @@ public class MenuScreen extends Screen {
 
     private static int skin(int color) {
         Object[] st = STYLES[Config.data.style % STYLES.length];
-        boolean glass = Config.data.style == 1;
-        int tile = glass ? (int) st[2] : 0xFF000000 | (int) st[2];
-        int hover = glass ? (int) st[3] : 0xFF000000 | (int) st[3];
+        int tile = 0xFF000000 | (int) st[2];
+        int hover = 0xFF000000 | (int) st[3];
         return switch (color) {
             case 0xFF1E1E26, 0xFF22222C, 0xFF262630 -> tile;
             case 0xFF2A2A34, 0xFF2E2E3A, 0xFF383844 -> hover;
@@ -195,11 +194,7 @@ public class MenuScreen extends Screen {
 
     private void round(int bx, int by, int w, int h, int color) {
         if (by + h < y - 8 || by > y + H + 8) return;
-        int surface = skin(color);
-        if (surface != color && w >= 20 && h >= 13) {
-            plain(bx, by, w, h, 0x2CFFFFFF);
-            plain(bx + 1, by + 1, w - 2, h - 2, surface);
-        } else plain(bx, by, w, h, surface);
+        plain(bx, by, w, h, skin(color));
     }
 
     private void plain(int bx, int by, int w, int h, int color) {
@@ -215,20 +210,7 @@ public class MenuScreen extends Screen {
     private void drawBoltLogo(int cx, int cy, int size, int accent) {
         float s = size / 24f;
         int[][] pts = {{4, -10}, {-5, 1}, {1, 1}, {-3, 11}, {8, -1}, {2, -1}};
-        int glow = 0x55000000 | (accent & 0xFFFFFF);
-        int edge = 0xFFBAE6FD;
-
-        for (int ox = -1; ox <= 1; ox++) {
-            for (int oy = -1; oy <= 1; oy++) {
-                for (int i = 0; i < pts.length; i++) {
-                    int[] aPt = pts[i], bPt = pts[(i + 1) % pts.length];
-                    int x1 = Math.round(cx + aPt[0] * s) + ox, y1 = Math.round(cy + aPt[1] * s) + oy;
-                    int x2 = Math.round(cx + bPt[0] * s) + ox, y2 = Math.round(cy + bPt[1] * s) + oy;
-                    c.fill(Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2) + 2, Math.max(y1, y2) + 2, glow);
-                }
-            }
-        }
-
+        int fill = 0xFF000000 | (accent & 0xFFFFFF);
         int minY = Math.round(cy - 10 * s), maxY = Math.round(cy + 11 * s);
         for (int py = minY; py <= maxY; py++) {
             int left = Integer.MAX_VALUE, right = Integer.MIN_VALUE;
@@ -242,17 +224,7 @@ public class MenuScreen extends Screen {
                     right = Math.max(right, ix);
                 }
             }
-            if (left <= right) {
-                float t = (py - minY) / (float) Math.max(1, maxY - minY);
-                c.fill(left, py, right + 1, py + 1, t < 0.5f ? 0xFF93C5FD : 0xFF2563EB);
-            }
-        }
-
-        for (int i = 0; i < pts.length; i++) {
-            int[] aPt = pts[i], bPt = pts[(i + 1) % pts.length];
-            int x1 = Math.round(cx + aPt[0] * s), y1 = Math.round(cy + aPt[1] * s);
-            int x2 = Math.round(cx + bPt[0] * s), y2 = Math.round(cy + bPt[1] * s);
-            c.fill(Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2) + 1, Math.max(y1, y2) + 1, edge);
+            if (left <= right) c.fill(left, py, right + 1, py + 1, fill);
         }
     }
 
@@ -298,7 +270,7 @@ public class MenuScreen extends Screen {
         Object[] bg = BACKGROUNDS[Config.data.bg % BACKGROUNDS.length];
         int tint = TINT[tab % TINT.length];
         if (Config.data.bg == 0) paint(x + 110, y + 24, W - 112, H - 26, 0xFF000000 | tint, 0xFF000000 | tint, tint, 0);
-        else paint(x, y + 24, W, H - 24, 0xE0000000 | (int) bg[1], 0xE0000000 | (int) bg[2], 0xFFFFFF, (int) bg[3]);
+        else paint(x, y + 24, W, H - 24, 0xFF000000 | (int) bg[1], 0xFF000000 | (int) bg[2], 0xFFFFFF, (int) bg[3]);
     }
 
     private void paint(int px, int py, int w, int h, int from, int to, int color, int effect) {
@@ -423,10 +395,10 @@ public class MenuScreen extends Screen {
             case 2 -> x -= (int) (ease * 120); case 3 -> x += (int) (ease * 120);
             default -> y += (int) (Math.sin(left * Math.PI * 3) * left * 24);
         }
-        if (d.dim) c.fill(0, 0, width, height, 0x90000000);
-        for (int i = 6; i > 0; i--) round(x - i, y - i + 3, W + i * 2, H + i * 2, 0x14000000);
+        if (d.dim) c.fill(0, 0, width, height, 0xC8000000);
+        for (int i = 6; i > 0; i--) round(x - i, y - i + 3, W + i * 2, H + i * 2, 0x20000000);
         round(x - 1, y - 1, W + 2, H + 2, 0xFF000000 | a);
-        int alpha = (Config.data.style == 1 ? d.menuAlpha * 55 / 100 : d.menuAlpha) * 255 / 100;
+        int alpha = Math.max(180, d.menuAlpha * 255 / 100);
         round(x, y, W, H, alpha << 24 | (int) STYLES[d.style % STYLES.length][1]);
         drawBoltLogo(x + 15, y + 13, 18, a);
         c.drawTextWithShadow(textRenderer, Lang.t("Faron"), x + 28, y + 9, 0xFFFFFFFF);
@@ -435,7 +407,7 @@ public class MenuScreen extends Screen {
         c.drawCenteredTextWithShadow(textRenderer, search.isEmpty() ? Lang.t("Szukaj...") : search + "_", x + W / 2, y + 9, search.isEmpty() ? 0xFF808090 : 0xFFFFFFFF);
         button(d.enabled ? "ON" : "OFF", x + W - 48, y + 5, 40, d.enabled, () -> d.enabled = !d.enabled);
         if (d.fancy) background();
-        c.fill(x + 3, y + 25, x + 108, y + H - 3, 0x30000000);
+        c.fill(x + 3, y + 25, x + 108, y + H - 3, 0x90000000);
         int[][] groups = {{0, 1, 2, 10, 18}, {3, 11, 14}, {17, 4, 5, 6, 7, 8, 9}, {12, 15}};
         String[] titles = {"OPCJE MODÓW", "OPTYMALIZACJA", "STYL GRY", "POZOSTAŁE"};
         int row = y + 27;
