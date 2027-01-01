@@ -1,2 +1,2 @@
 { "required": true, "package": "pl.pvpmod.mixin", "compatibilityLevel": "JAVA_21",
-  "client": ["ParticleMixin", "FontMixin", "FireMixin", "ZoomMixin", "ScrollMixin", "ShulkerMixin", "BlockEntityMixin", "TitleMixin", "BossMixin", "ScreenScaleMixin", "WindowMixin", "CullMixin", "TotemMixin", "CrosshairMixin", "GameRendererInvoker", "AnimationMixin", "ViewModelMixin"], "injectors": { "defaultRequire": 1 } }
+  "client": ["ParticleMixin", "FontMixin", "FireMixin", "TabScaleMixin", "SidebarMixin", "ZoomMixin", "ScrollMixin", "ShulkerMixin", "BlockEntityMixin", "TitleMixin", "BossMixin", "ScreenScaleMixin", "WindowMixin", "CullMixin", "TotemMixin", "CrosshairMixin", "GameRendererInvoker", "AnimationMixin", "ViewModelMixin"], "injectors": { "defaultRequire": 1 } }
